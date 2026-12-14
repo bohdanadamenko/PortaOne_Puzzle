@@ -1,8 +1,15 @@
 "use strict";
 
+// Весь поиск запускається у Web Worker, щоб довгий точний перебір не блокував
+// сторінку. Worker створюється з цього тексту лише після натискання кнопки.
 const workerSource = `
+  // Кеш має обмежений розмір, щоб пошук не займав надто багато пам'яті.
+  // Після заповнення кешу нові стани просто не зберігаються; точність пошуку
+  // залишається незмінною, але повторних обчислень може стати більше.
   const CACHE_LIMIT = 500000;
 
+  // Головний потік передає сюди список фрагментів. Результат або помилку
+  // Worker надсилає назад через postMessage.
   self.onmessage = function(event) {
     try {
       const answer = solve(event.data.fragments);
@@ -12,6 +19,8 @@ const workerSource = `
     }
   };
 
+  // Підраховує встановлені біти в BigInt-масці. Кожен встановлений біт
+  // відповідає одному фрагменту.
   function bitCount(value) {
     let count = 0;
     while (value) {
@@ -21,8 +30,12 @@ const workerSource = `
     return count;
   }
 
+  // Створює граф стикувань і виконує точний пошук найдовшого простого шляху.
+  // Вершина графа — конкретний фрагмент; дуга A → B означає, що останні дві
+  // цифри A збігаються з першими двома цифрами B.
   function solve(fragments) {
     const count = fragments.length;
+    // У масці використаних елементів індекс кожного фрагмента — окремий біт.
     const bits = fragments.map((_, index) => 1n << BigInt(index));
     const bitToIndex = new Map(bits.map((bit, index) => [bit, index]));
     const byPrefix = new Map();
@@ -32,6 +45,8 @@ const workerSource = `
       byPrefix.get(prefix).push(index);
     });
 
+    // Списки сусідів потрібні для перебору переходів, а маски входів і виходів
+    // прискорюють перевірки досяжності та оцінку верхньої межі.
     const neighbors = Array.from({ length: count }, () => []);
     const predecessors = Array.from({ length: count }, () => []);
     const outMasks = Array(count).fill(0n);
@@ -47,6 +62,7 @@ const workerSource = `
       }
     });
 
+    // bestPath — найкращий знайдений ланцюжок, currentPath — поточна гілка DFS.
     let bestPath = [];
     let currentPath = [];
     let checkedStates = 0;
@@ -59,6 +75,8 @@ const workerSource = `
       return seed % limit;
     };
 
+    // Швидкі жадібні спроби знаходять початкову нижню межу. Вони не визначають
+    // остаточну відповідь, але допомагають раніше відкидати слабкі гілки.
     function greedyPath(start) {
       const path = [start];
       let used = bits[start];
@@ -88,6 +106,7 @@ const workerSource = `
       const candidate = greedyPath(randomIndex(count));
       if (candidate.length > bestPath.length) bestPath = candidate;
     }
+    // Показуємо початковий варіант, поки точний пошук продовжується.
     self.postMessage({
       type: "progress",
       states: checkedStates,
@@ -96,6 +115,8 @@ const workerSource = `
       initial: true,
     });
 
+    // Повертає всі невикористані фрагменти, до яких ще можна дістатися
+    // з поточного. Недосяжні фрагменти точно не ввійдуть у це продовження.
     function reachableMask(current, used) {
       let reachable = 0n;
       let queue = outMasks[current] & ~used;
@@ -110,6 +131,10 @@ const workerSource = `
       return reachable;
     }
 
+    // Безпечна верхня межа для кількості фрагментів у продовженні.
+    // Із поточного фрагмента можна зробити один перший перехід. Кожен інший
+    // фрагмент, крім останнього, потребує і доступного входу, і доступного
+    // виходу. Межа може бути завищеною, але ніколи не відсікає можливий максимум.
     function upperBound(current, reachable) {
       const reachableCount = bitCount(reachable);
       if (!reachableCount) return 0;
@@ -130,10 +155,14 @@ const workerSource = `
       return Math.min(bound, reachableCount);
     }
 
+    // Запам'ятовуємо стан як маску вже використаних фрагментів і поточну
+    // вершину. Якщо такий стан повторюється, можливі продовження ті самі.
     function remember(key) {
       if (seenStates.size < CACHE_LIMIT) seenStates.add(key);
     }
 
+    // Пошук у глибину: спробувати кожен дозволений наступний фрагмент,
+    // повернутися назад і продовжити з іншого варіанта.
     function search(current, used) {
       checkedStates += 1;
       if (currentPath.length > bestPath.length) {
@@ -159,6 +188,8 @@ const workerSource = `
 
       const reachable = reachableMask(current, used);
       const reachableCount = bitCount(reachable);
+      // Якщо навіть усі досяжні фрагменти не дадуть довшого ланцюжка,
+      // цю гілку можна безпечно завершити.
       if (currentPath.length + reachableCount <= bestPath.length) {
         remember(key);
         return;
@@ -169,6 +200,8 @@ const workerSource = `
       }
 
       remember(key);
+      // Спершу пробуємо варіанти з більшою кількістю продовжень: так довгі
+      // ланцюжки частіше знаходяться раніше, а межі стають кориснішими.
       const candidates = neighbors[current]
         .filter((next) => (reachable & bits[next]) !== 0n)
         .map((next) => ({
@@ -199,6 +232,7 @@ const workerSource = `
   }
 `;
 
+// Посилання на елементи інтерфейсу, які оновлюються під час вводу й пошуку.
 const fileInput = document.getElementById("file-input");
 const fragmentsInput = document.getElementById("fragments-input");
 const fileName = document.getElementById("file-name");
@@ -221,6 +255,7 @@ let latestBestPath = [];
 let lastRenderedPath = "";
 let inputFragments = [];
 
+// Показує повідомлення про помилку вводу без перезавантаження сторінки.
 function showError(message) {
   errorMessage.textContent = message;
   errorMessage.hidden = false;
@@ -231,6 +266,8 @@ function clearError() {
   errorMessage.hidden = true;
 }
 
+// Розбирає текст зі списком чисел і перевіряє формат кожного фрагмента.
+// Пробіли та коми є роздільниками; початкові нулі лишаються в рядках.
 function parseFragments(text) {
   const values = text.trim().split(/[\s,]+/).filter(Boolean);
   if (!values.length) {
@@ -243,6 +280,7 @@ function parseFragments(text) {
   return values;
 }
 
+// Читає обраний користувачем файл локально через File API.
 async function readFile(file) {
   if (!file) return;
   try {
@@ -257,6 +295,7 @@ async function readFile(file) {
   }
 }
 
+// Підтримуємо і кнопку вибору файлу, і перетягування файлу в область завантаження.
 fileInput.addEventListener("change", () => readFile(fileInput.files[0]));
 ["dragenter", "dragover"].forEach((eventName) => {
   dropZone.addEventListener(eventName, (event) => {
@@ -281,10 +320,14 @@ document.getElementById("load-demo").addEventListener("click", () => {
   fragmentsInput.focus();
 });
 
+// З'єднує фрагменти в число: у кожному наступному відкидаємо дві цифри,
+// які вже присутні на стику з попереднім фрагментом.
 function joinedValue(path) {
   return path[0] + path.slice(1).map((fragment) => fragment.slice(2)).join("");
 }
 
+// Створює візуальну доріжку. Кольори виділяють початок, середину, кінець
+// фрагмента та пару цифр, за якою він з'єднується з наступним.
 function renderChain(path) {
   chainList.replaceChildren();
   path.forEach((fragment, index) => {
@@ -329,6 +372,8 @@ function renderChain(path) {
   });
 }
 
+// Оновлює число, лічильники й картки ланцюжка. Під час пошуку показуємо
+// найкращий знайдений варіант, а після завершення позначаємо його як точний.
 function displayBest(path, exact, details) {
   if (!path || !path.length) return;
   latestBestPath = path;
@@ -354,6 +399,7 @@ function displayBest(path, exact, details) {
   }
 }
 
+// Завершує або перериває Worker і звільняє URL створеного скрипту.
 function finishWorker() {
   if (activeWorker) {
     activeWorker.terminate();
@@ -368,6 +414,7 @@ function finishWorker() {
   progressSpinner.hidden = true;
 }
 
+// Натискання «Знайти» перевіряє ввід, запускає Worker і приймає його прогрес.
 solveButton.addEventListener("click", () => {
   clearError();
   try {
@@ -418,6 +465,8 @@ solveButton.addEventListener("click", () => {
   activeWorker.postMessage({ fragments: inputFragments });
 });
 
+// Зупинка завершує Worker. Показаний результат лишається найкращим знайденим,
+// але програма чесно повідомляє, що його максимальність ще не доведена.
 cancelButton.addEventListener("click", () => {
   if (!activeWorker) return;
   finishWorker();
@@ -426,6 +475,7 @@ cancelButton.addEventListener("click", () => {
   if (latestBestPath.length) displayBest(latestBestPath, false);
 });
 
+// Очищуємо введення, статус і попередній результат, щоб почати нове завдання.
 clearButton.addEventListener("click", () => {
   if (activeWorker) finishWorker();
   fileInput.value = "";
@@ -441,6 +491,8 @@ clearButton.addEventListener("click", () => {
   fragmentsInput.focus();
 });
 
+// Копіюємо число в буфер обміну. Якщо браузер заборонив Clipboard API,
+// виділяємо число, щоб його можна було скопіювати клавіатурою.
 document.getElementById("copy-button").addEventListener("click", async () => {
   const text = joinedNumber.textContent;
   try {
