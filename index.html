@@ -46,6 +46,7 @@
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
     .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .02em; }
     .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--accent); color: white; font-size: 19px; }
+    .brand-mark svg { display: block; width: 22px; height: 22px; fill: currentColor; }
     .top-link { color: var(--muted); font-size: .92rem; font-weight: 650; text-decoration: none; }
     .top-link:hover { color: var(--accent-dark); }
 
@@ -184,7 +185,11 @@
 <body>
   <header class="page-shell topbar">
     <a class="brand" href="#top" aria-label="PortaOne Puzzle — на початок">
-      <span class="brand-mark" aria-hidden="true">🧩</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M5 3h5.2a2.7 2.7 0 1 0 5.4 0H20a1 1 0 0 1 1 1v4.3a2.7 2.7 0 1 0 0 5.4V20a1 1 0 0 1-1 1h-4.4a2.7 2.7 0 1 0-5.4 0H5a1 1 0 0 1-1-1v-5.2a2.7 2.7 0 1 0 0-5.4V4a1 1 0 0 1 1-1Z"/>
+        </svg>
+      </span>
       <span>PORTAONE <span style="color:var(--accent)">PUZZLE</span></span>
     </a>
     <a class="top-link" href="#how-it-works">Як це працює <span aria-hidden="true">↓</span></a>
