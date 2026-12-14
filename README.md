@@ -6,7 +6,11 @@
 
 ## 🇬🇧 English
 
-Find the longest one-row chain of numeric fragments. Join two fragments when the first one's last two digits match the next one's first two digits. Use each fragment at most once. The result is at least 6 digits long.
+Find the longest one-row chain of numeric fragments. Join two fragments when the first one's last two digits match the next fragment's first two digits. Use each fragment at most once. The result is at least 6 digits long.
+
+### 🌐 Browser visualizer
+
+Open `index.html` in a modern browser. No installation is needed. Load `source_example.txt` by dragging it onto the page or choosing it, paste fragments manually, or try the built-in short example. The page shows the joined number, each connection, and search progress.
 
 ### 📥 Input format
 
@@ -44,6 +48,10 @@ Verbose test output shows a short Ukrainian description of each check. The tests
 ## 🇺🇦 Українська
 
 Програма знаходить найдовший однорядний ланцюжок цифрових фрагментів. З'єднуйте фрагменти, коли дві останні цифри попереднього збігаються з двома першими наступного. Кожен фрагмент можна використати лише один раз. Результат містить щонайменше 6 цифр.
+
+### 🌐 Візуалізатор у браузері
+
+Відкрий `index.html` у сучасному браузері — встановлювати нічого не потрібно. Завантаж `source_example.txt` перетягуванням або через вибір файлу, встав числа вручну чи спробуй вбудований короткий приклад. Сторінка покаже з'єднане число, кожне стикування та перебіг пошуку.
 
 ### 📥 Формат вводу
 

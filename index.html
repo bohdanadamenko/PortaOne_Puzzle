@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="Простий візуальний розв’язувач цифрового пазла PortaOne.">
+  <title>Цифровий пазл — PortaOne</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f7f2;
+      --surface: #ffffff;
+      --ink: #172a3a;
+      --muted: #5b6b75;
+      --line: #dce5e2;
+      --teal: #087f72;
+      --teal-dark: #05665d;
+      --teal-soft: #e7f5f1;
+      --orange: #e97842;
+      --orange-soft: #fff0e8;
+      --blue: #477b9a;
+      --blue-soft: #edf4f8;
+      --danger: #a83232;
+      --danger-soft: #fff0ef;
+      --shadow: 0 16px 48px rgba(24, 52, 65, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 86% 4%, rgba(205, 235, 226, .7), transparent 32rem),
+        var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    button, textarea, input { font: inherit; }
+    button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+    a { color: var(--teal-dark); }
+    :focus-visible { outline: 3px solid #efa15c; outline-offset: 3px; }
+
+    .page-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .02em; }
+    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--teal); color: white; font-size: 19px; }
+    .top-link { color: var(--muted); font-size: .92rem; font-weight: 650; text-decoration: none; }
+    .top-link:hover { color: var(--teal-dark); }
+
+    .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 42px; align-items: center; padding: 42px 0 36px; }
+    .eyebrow { margin: 0 0 12px; color: var(--teal-dark); font-size: .76rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { max-width: 700px; margin: 0; font-size: clamp(2.35rem, 5.2vw, 4.4rem); line-height: 1.04; letter-spacing: -.055em; }
+    .hero-copy { max-width: 620px; margin: 20px 0 0; color: var(--muted); font-size: 1.1rem; }
+    .rules-card { padding: 22px; border: 1px solid rgba(8, 127, 114, .14); border-radius: 20px; background: rgba(255,255,255,.82); box-shadow: var(--shadow); }
+    .rules-card h2 { margin: 0 0 13px; font-size: 1rem; }
+    .rule { display: flex; gap: 11px; align-items: flex-start; margin: 11px 0 0; color: var(--muted); font-size: .93rem; }
+    .rule-icon { display: grid; flex: 0 0 27px; height: 27px; place-items: center; border-radius: 9px; background: var(--teal-soft); color: var(--teal-dark); font-size: .8rem; font-weight: 850; }
+
+    .panel { margin: 12px 0 68px; padding: clamp(22px, 4vw, 42px); border: 1px solid var(--line); border-radius: 28px; background: var(--surface); box-shadow: var(--shadow); }
+    .section-heading { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 27px; }
+    .step-number { display: grid; flex: 0 0 38px; height: 38px; place-items: center; border-radius: 13px; background: var(--orange-soft); color: #a9471e; font-weight: 850; }
+    .section-heading h2 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.75rem); letter-spacing: -.03em; }
+    .section-heading p { margin: 4px 0 0; color: var(--muted); }
+
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .input-card { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 19px; background: #fcfdfb; }
+    .input-card h3 { margin: 0 0 5px; font-size: 1rem; }
+    .input-card > p { min-height: 48px; margin: 0 0 15px; color: var(--muted); font-size: .9rem; }
+    .drop-zone { position: relative; display: grid; min-height: 154px; padding: 20px; place-items: center; border: 1.5px dashed #9bb9b4; border-radius: 15px; background: var(--teal-soft); text-align: center; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+    .drop-zone.is-dragging { transform: translateY(-2px); border-color: var(--teal); background: #d9f0e9; }
+    .drop-icon { display: grid; width: 42px; height: 42px; margin: 0 auto 8px; place-items: center; border-radius: 14px; background: white; color: var(--teal-dark); font-size: 1.25rem; }
+    .drop-zone strong { display: block; font-size: .95rem; }
+    .drop-zone span { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+    .file-button { display: inline-flex; min-height: 42px; margin-top: 12px; padding: 0 15px; align-items: center; justify-content: center; border: 1px solid #b9d1cc; border-radius: 11px; background: white; color: var(--teal-dark); cursor: pointer; font-size: .9rem; font-weight: 750; }
+    .file-button:hover { border-color: var(--teal); }
+    .file-name { min-height: 22px; margin: 8px 0 0; color: var(--teal-dark); font-size: .82rem; overflow-wrap: anywhere; }
+
+    .textarea-label { display: block; margin-bottom: 8px; font-size: .88rem; font-weight: 750; }
+    textarea { display: block; width: 100%; min-height: 154px; resize: vertical; padding: 13px 14px; border: 1px solid #cedbd8; border-radius: 14px; background: white; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .91rem; line-height: 1.7; }
+    textarea::placeholder { color: #87949b; }
+    .input-note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; }
+    .sample-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 15px; }
+    .text-button { padding: 5px 0; border: 0; background: transparent; color: var(--teal-dark); cursor: pointer; font-size: .86rem; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+    .text-button:hover { color: var(--orange); }
+    .dot-separator { color: #9ca9ad; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 25px; }
+    .button { display: inline-flex; min-height: 50px; padding: 0 20px; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 13px; cursor: pointer; font-weight: 800; transition: transform .16s ease, background .16s ease, box-shadow .16s ease; }
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button:disabled { cursor: not-allowed; opacity: .55; }
+    .button-primary { background: var(--teal); color: white; box-shadow: 0 8px 18px rgba(8,127,114,.2); }
+    .button-primary:hover:not(:disabled) { background: var(--teal-dark); }
+    .button-secondary { border: 1px solid var(--line); background: white; color: var(--ink); }
+    .button-danger { background: var(--danger-soft); color: var(--danger); }
+    .privacy-note { margin: 14px 0 0; color: var(--muted); font-size: .82rem; }
+    .error-message { margin: 17px 0 0; padding: 12px 15px; border: 1px solid #f1c0bb; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-weight: 650; }
+    [hidden] { display: none !important; }
+
+    .progress-card { display: flex; gap: 13px; align-items: center; margin-top: 22px; padding: 15px 17px; border: 1px solid #cfe5df; border-radius: 15px; background: #f3fbf8; }
+    .spinner { width: 22px; height: 22px; flex: 0 0 22px; border: 3px solid #c5e1db; border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; }
+    .progress-text { min-width: 0; }
+    .progress-text strong { display: block; font-size: .9rem; }
+    .progress-text span { display: block; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results { margin-top: 34px; padding-top: 32px; border-top: 1px solid var(--line); }
+    .result-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+    .result-head h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; }
+    .result-head p { margin: 5px 0 0; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 23px 0; }
+    .stat { min-width: 0; padding: 15px 17px; border: 1px solid var(--line); border-radius: 15px; background: #fcfdfb; }
+    .stat span { display: block; color: var(--muted); font-size: .78rem; font-weight: 700; }
+    .stat strong { display: block; margin-top: 4px; font-size: clamp(1.2rem, 3vw, 1.65rem); letter-spacing: -.03em; }
+    .number-card { position: relative; padding: 19px; border-radius: 17px; background: #182f3e; color: white; }
+    .number-top { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .number-top strong { font-size: .9rem; }
+    .copy-button { min-height: 36px; padding: 0 11px; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; background: rgba(255,255,255,.08); color: white; cursor: pointer; font-size: .82rem; font-weight: 750; }
+    .copy-button:hover { background: rgba(255,255,255,.16); }
+    .joined-number { display: block; max-height: 230px; overflow: auto; color: #c3f1e5; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(.85rem, 2vw, 1.05rem); line-height: 1.8; overflow-wrap: anywhere; word-break: break-all; }
+    .chain-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; margin: 29px 0 12px; }
+    .chain-title h3 { margin: 0; font-size: 1.08rem; }
+    .chain-title span { color: var(--muted); font-size: .8rem; }
+    .chain-viewport { max-height: 520px; overflow: auto; padding: 4px 10px 4px 2px; scrollbar-color: #aac9c2 transparent; }
+    .chain-list { display: grid; gap: 7px; }
+    .chain-item { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .chain-index { color: #72828b; font-size: .78rem; font-weight: 800; text-align: right; }
+    .piece-card { display: flex; min-width: 0; min-height: 52px; padding: 7px 12px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+    .piece-card.is-first { border-color: #e8ad8d; background: #fff8f4; }
+    .piece-card.is-last { border-color: #89c7ba; background: #f2fbf8; }
+    .piece-label { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 12px; }
+    .piece-label small { color: var(--muted); font-size: .72rem; }
+    .digits-group { display: inline-flex; gap: 3px; align-items: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92rem; font-weight: 800; letter-spacing: .04em; }
+    .digit-prefix { color: var(--blue); }
+    .digit-middle { color: var(--ink); }
+    .digit-suffix { color: var(--orange); }
+    .join-chip { min-width: 88px; padding: 5px 8px; border-radius: 9px; background: var(--teal-soft); color: var(--teal-dark); font-size: .72rem; font-weight: 850; text-align: center; white-space: nowrap; }
+    .join-chip.is-end { background: var(--orange-soft); color: #a9471e; }
+
+    .how-section { display: grid; grid-template-columns: .7fr 1.3fr; gap: 32px; align-items: start; margin: 0 0 70px; }
+    .how-section h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.04em; }
+    .how-section > div:first-child p { color: var(--muted); }
+    .steps { display: grid; gap: 12px; }
+    .how-step { display: flex; gap: 14px; align-items: flex-start; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.74); }
+    .how-step .step-number { flex: 0 0 32px; height: 32px; border-radius: 11px; }
+    .how-step strong { display: block; font-size: .94rem; }
+    .how-step p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; }
+    footer { padding: 22px 0 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; text-align: center; }
+
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; gap: 23px; padding-top: 27px; }
+      .rules-card { max-width: 560px; }
+      .input-grid { grid-template-columns: 1fr; }
+      .input-card > p { min-height: unset; }
+      .how-section { grid-template-columns: 1fr; gap: 18px; }
+    }
+    @media (max-width: 520px) {
+      .page-shell { width: min(100% - 24px, 1120px); }
+      .topbar { padding: 15px 0; }
+      .top-link { font-size: .8rem; }
+      .hero { padding-bottom: 22px; }
+      .hero-copy { font-size: 1rem; }
+      .panel { margin-bottom: 48px; padding: 18px 14px; border-radius: 21px; }
+      .input-card { padding: 15px; }
+      .actions { align-items: stretch; }
+      .actions .button { flex: 1 1 100%; }
+      .stats { gap: 7px; }
+      .stat { padding: 11px 9px; }
+      .stat span { font-size: .68rem; }
+      .chain-item { grid-template-columns: 26px minmax(0, 1fr); gap: 7px; }
+      .join-chip { grid-column: 2; justify-self: start; margin: -4px 0 1px 5px; }
+      .piece-card { padding-inline: 9px; }
+      .digits-group { gap: 2px; font-size: .82rem; }
+      .piece-label strong { font-size: .88rem; }
+      .result-head .button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-shell topbar">
+    <a class="brand" href="#top" aria-label="PortaOne Puzzle — на початок">
+      <span class="brand-mark" aria-hidden="true">🧩</span>
+      <span>PORTAONE <span style="color:var(--teal)">PUZZLE</span></span>
+    </a>
+    <a class="top-link" href="#how-it-works">Як це працює <span aria-hidden="true">↓</span></a>
+  </header>
+
+  <main id="top" class="page-shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Інтерактивний розв’язувач</p>
+        <h1 id="page-title">Збери найдовше число з фрагментів</h1>
+        <p class="hero-copy">Завантаж файл або введи числа вручну. Програма підбере найдовший ланцюжок і покаже, як кожен фрагмент з'єднується з наступним.</p>
+      </div>
+      <aside class="rules-card" aria-label="Правила пазла">
+        <h2>Правила — коротко</h2>
+        <p class="rule"><span class="rule-icon">01</span><span>З’єднай останні дві цифри одного числа з першими двома цифрами наступного.</span></p>
+        <p class="rule"><span class="rule-icon">02</span><span>Кожен фрагмент можна використати лише один раз.</span></p>
+        <p class="rule"><span class="rule-icon">03</span><span>Усі фрагменти мають містити рівно шість цифр.</span></p>
+      </aside>
+    </section>
+
+    <section class="panel" id="solver" aria-labelledby="input-title">
+      <div class="section-heading">
+        <span class="step-number" aria-hidden="true">1</span>
+        <div>
+          <h2 id="input-title">Додай фрагменти</h2>
+          <p>Обери файл або введи числа в поле. Можна використати обидва способи.</p>
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <section class="input-card" aria-labelledby="file-title">
+          <h3 id="file-title">Завантажити файл</h3>
+          <p>Текстовий файл UTF-8. Числа можна розділити рядками, пробілами або комами.</p>
+          <div class="drop-zone" id="drop-zone">
+            <div>
+              <span class="drop-icon" aria-hidden="true">↥</span>
+              <strong>Перетягни файл сюди</strong>
+              <span>або обери його на своєму пристрої</span>
+              <label class="file-button" for="file-input">Обрати файл</label>
+              <input class="file-input" id="file-input" type="file" accept=".txt,text/plain" aria-label="Обрати текстовий файл з фрагментами">
+            </div>
+          </div>
+          <p class="file-name" id="file-name" aria-live="polite">Файл ще не обрано</p>
+        </section>
+
+        <section class="input-card" aria-labelledby="manual-title">
+          <h3 id="manual-title">Або введи числа вручну</h3>
+          <p>Встав список у будь-якому зручному форматі: по одному числу на рядок або через пробіл чи кому.</p>
+          <label class="textarea-label" for="fragments-input">Твої фрагменти</label>
+          <textarea id="fragments-input" spellcheck="false" autocomplete="off" placeholder="Наприклад:&#10;608017&#10;248460&#10;177092" aria-describedby="format-note"></textarea>
+          <p class="input-note" id="format-note">Формат кожного фрагмента — шість цифр. Початкові нулі зберігаються.</p>
+          <div class="sample-row">
+            <button class="text-button" type="button" id="load-demo">Показати короткий приклад</button>
+            <span class="dot-separator" aria-hidden="true">·</span>
+            <a class="text-button" href="source_example.txt" download>Завантажити приклад зі 142 числами</a>
+          </div>
+        </section>
+      </div>
+
+      <div class="actions">
+        <button class="button button-primary" id="solve-button" type="button"><span aria-hidden="true">✦</span> Знайти найдовший ланцюжок</button>
+        <button class="button button-secondary" id="clear-button" type="button">Очистити</button>
+        <button class="button button-danger" id="cancel-button" type="button" hidden>Зупинити пошук</button>
+      </div>
+      <p class="privacy-note">Пошук виконується у твоєму браузері. Вміст файлу не надсилається на сервер.</p>
+      <div class="error-message" id="error-message" role="alert" hidden></div>
+
+      <div class="progress-card" id="progress-card" role="status" aria-live="polite" hidden>
+        <span class="spinner" id="progress-spinner" aria-hidden="true"></span>
+        <div class="progress-text">
+          <strong id="progress-title">Шукаю найдовший ланцюжок…</strong>
+          <span id="progress-detail">Підбираю сумісні фрагменти.</span>
+        </div>
+      </div>
+
+      <section class="results" id="results" aria-labelledby="results-title" hidden>
+        <div class="result-head">
+          <div>
+            <h2 id="results-title">Ось що вдалося зібрати</h2>
+            <p id="result-caption">Ланцюжок готовий.</p>
+          </div>
+          <button class="button button-secondary" id="copy-button" type="button">Скопіювати число</button>
+        </div>
+
+        <div class="stats" aria-label="Підсумок">
+          <div class="stat"><span>Фрагментів використано</span><strong id="used-stat">—</strong></div>
+          <div class="stat"><span>Цифр у числі</span><strong id="digits-stat">—</strong></div>
+          <div class="stat"><span>Було у списку</span><strong id="total-stat">—</strong></div>
+        </div>
+
+        <div class="number-card">
+          <div class="number-top"><strong>З’єднане число</strong><span id="copy-status" aria-live="polite"></span></div>
+          <output class="joined-number" id="joined-number" aria-label="Найдовше з’єднане число"></output>
+        </div>
+
+        <div class="chain-title">
+          <h3>Як з’єдналися фрагменти</h3>
+          <span>Синій — початок · помаранчевий — кінець · бірюзовий — збіг</span>
+        </div>
+        <div class="chain-viewport" tabindex="0" aria-label="Прокручуваний список фрагментів ланцюжка">
+          <div class="chain-list" id="chain-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="how-section" id="how-it-works" aria-labelledby="how-title">
+      <div>
+        <p class="eyebrow">Без складних налаштувань</p>
+        <h2 id="how-title">Три прості кроки</h2>
+        <p>Не потрібно встановлювати Python або інші програми. Відкрий сторінку у браузері й починай.</p>
+      </div>
+      <div class="steps">
+        <article class="how-step"><span class="step-number" aria-hidden="true">1</span><div><strong>Додай числа</strong><p>Завантаж текстовий файл або встав фрагменти у поле.</p></div></article>
+        <article class="how-step"><span class="step-number" aria-hidden="true">2</span><div><strong>Запусти пошук</strong><p>Натисни кнопку. Для великого списку точний пошук може тривати довше; сторінка покаже прогрес.</p></div></article>
+        <article class="how-step"><span class="step-number" aria-hidden="true">3</span><div><strong>Переглянь і скопіюй</strong><p>Побачиш довжину відповіді, саме число та візуальний порядок з’єднань.</p></div></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-shell">Цифровий пазл PortaOne · Працює локально у браузері</footer>
+
+  <script>
+    "use strict";
+
+    const workerSource = `
+      const CACHE_LIMIT = 500000;
+
+      self.onmessage = function(event) {
+        try {
+          const answer = solve(event.data.fragments);
+          self.postMessage({ type: "done", ...answer });
+        } catch (error) {
+          self.postMessage({ type: "error", message: error.message || String(error) });
+        }
+      };
+
+      function bitCount(value) {
+        let count = 0;
+        while (value) {
+          value &= value - 1n;
+          count += 1;
+        }
+        return count;
+      }
+
+      function solve(fragments) {
+        const count = fragments.length;
+        const bits = fragments.map((_, index) => 1n << BigInt(index));
+        const bitToIndex = new Map(bits.map((bit, index) => [bit, index]));
+        const byPrefix = new Map();
+        fragments.forEach((fragment, index) => {
+          const prefix = fragment.slice(0, 2);
+          if (!byPrefix.has(prefix)) byPrefix.set(prefix, []);
+          byPrefix.get(prefix).push(index);
+        });
+
+        const neighbors = Array.from({ length: count }, () => []);
+        const predecessors = Array.from({ length: count }, () => []);
+        const outMasks = Array(count).fill(0n);
+        const inMasks = Array(count).fill(0n);
+        fragments.forEach((fragment, index) => {
+          const possibleNext = byPrefix.get(fragment.slice(-2)) || [];
+          for (const next of possibleNext) {
+            if (next === index) continue;
+            neighbors[index].push(next);
+            predecessors[next].push(index);
+            outMasks[index] |= bits[next];
+            inMasks[next] |= bits[index];
+          }
+        });
+
+        let bestPath = [];
+        let currentPath = [];
+        let checkedStates = 0;
+        const seenStates = new Set();
+        const indexWidth = BigInt(Math.max(1, (count - 1).toString(2).length));
+        const startedAt = Date.now();
+        let seed = 2026;
+        const randomIndex = (limit) => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed % limit;
+        };
+
+        function greedyPath(start) {
+          const path = [start];
+          let used = bits[start];
+          let current = start;
+
+          while (true) {
+            const candidates = neighbors[current].filter((next) => (used & bits[next]) === 0n);
+            if (!candidates.length) break;
+            const ranked = candidates.map((next) => ({
+              index: next,
+              options: neighbors[next].filter((candidate) => (used & bits[candidate]) === 0n).length,
+            })).sort((a, b) => b.options - a.options || a.index - b.index);
+            const choice = ranked[randomIndex(Math.min(3, ranked.length))].index;
+            path.push(choice);
+            used |= bits[choice];
+            current = choice;
+          }
+          return path;
+        }
+
+        const attempts = Math.max(2000, count * 100);
+        for (let start = 0; start < count; start += 1) {
+          const candidate = greedyPath(start);
+          if (candidate.length > bestPath.length) bestPath = candidate;
+        }
+        for (let attempt = 0; attempt < attempts; attempt += 1) {
+          const candidate = greedyPath(randomIndex(count));
+          if (candidate.length > bestPath.length) bestPath = candidate;
+        }
+        self.postMessage({
+          type: "progress",
+          states: checkedStates,
+          elapsed: Date.now() - startedAt,
+          bestPath: bestPath.map((index) => fragments[index]),
+          initial: true,
+        });
+
+        function reachableMask(current, used) {
+          let reachable = 0n;
+          let queue = outMasks[current] & ~used;
+          while (queue) {
+            const bit = queue & -queue;
+            queue ^= bit;
+            if ((reachable & bit) !== 0n) continue;
+            reachable |= bit;
+            const index = bitToIndex.get(bit);
+            queue |= outMasks[index] & ~used & ~reachable;
+          }
+          return reachable;
+        }
+
+        function upperBound(current, reachable) {
+          const reachableCount = bitCount(reachable);
+          if (!reachableCount) return 0;
+          let bound = (outMasks[current] & reachable) !== 0n ? 1 : 0;
+          const possiblePredecessors = reachable | bits[current];
+          for (let index = 0; index < count; index += 1) {
+            if ((reachable & bits[index]) === 0n) continue;
+            let possibleOut = 0;
+            let possibleIn = 0;
+            for (const next of neighbors[index]) {
+              if ((reachable & bits[next]) !== 0n) possibleOut += 1;
+            }
+            for (const previous of predecessors[index]) {
+              if ((possiblePredecessors & bits[previous]) !== 0n) possibleIn += 1;
+            }
+            bound += Math.min(possibleOut, possibleIn);
+          }
+          return Math.min(bound, reachableCount);
+        }
+
+        function remember(key) {
+          if (seenStates.size < CACHE_LIMIT) seenStates.add(key);
+        }
+
+        function search(current, used) {
+          checkedStates += 1;
+          if (currentPath.length > bestPath.length) {
+            bestPath = currentPath.slice();
+            self.postMessage({
+              type: "progress",
+              states: checkedStates,
+              elapsed: Date.now() - startedAt,
+              bestPath: bestPath.map((index) => fragments[index]),
+            });
+          }
+          if (checkedStates % 100000 === 0) {
+            self.postMessage({
+              type: "progress",
+              states: checkedStates,
+              elapsed: Date.now() - startedAt,
+              bestPath: bestPath.map((index) => fragments[index]),
+            });
+          }
+
+          const key = (used << indexWidth) | BigInt(current);
+          if (seenStates.has(key)) return;
+
+          const reachable = reachableMask(current, used);
+          const reachableCount = bitCount(reachable);
+          if (currentPath.length + reachableCount <= bestPath.length) {
+            remember(key);
+            return;
+          }
+          if (currentPath.length + upperBound(current, reachable) <= bestPath.length) {
+            remember(key);
+            return;
+          }
+
+          remember(key);
+          const candidates = neighbors[current]
+            .filter((next) => (reachable & bits[next]) !== 0n)
+            .map((next) => ({
+              index: next,
+              options: neighbors[next].filter((candidate) => (reachable & bits[candidate]) !== 0n).length,
+            }))
+            .sort((a, b) => b.options - a.options || a.index - b.index);
+
+          for (const candidate of candidates) {
+            currentPath.push(candidate.index);
+            search(candidate.index, used | bits[candidate.index]);
+            currentPath.pop();
+          }
+        }
+
+        const starts = Array.from({ length: count }, (_, index) => index)
+          .sort((a, b) => neighbors[b].length - neighbors[a].length || b - a);
+        for (const start of starts) {
+          currentPath = [start];
+          search(start, bits[start]);
+        }
+
+        return {
+          states: checkedStates,
+          elapsed: Date.now() - startedAt,
+          bestPath: bestPath.map((index) => fragments[index]),
+        };
+      }
+    `;
+
+    const fileInput = document.getElementById("file-input");
+    const fragmentsInput = document.getElementById("fragments-input");
+    const fileName = document.getElementById("file-name");
+    const dropZone = document.getElementById("drop-zone");
+    const solveButton = document.getElementById("solve-button");
+    const clearButton = document.getElementById("clear-button");
+    const cancelButton = document.getElementById("cancel-button");
+    const errorMessage = document.getElementById("error-message");
+    const progressCard = document.getElementById("progress-card");
+    const progressTitle = document.getElementById("progress-title");
+    const progressDetail = document.getElementById("progress-detail");
+    const progressSpinner = document.getElementById("progress-spinner");
+    const results = document.getElementById("results");
+    const chainList = document.getElementById("chain-list");
+    const joinedNumber = document.getElementById("joined-number");
+    const copyStatus = document.getElementById("copy-status");
+    let activeWorker = null;
+    let activeWorkerUrl = null;
+    let latestBestPath = [];
+    let lastRenderedPath = "";
+    let inputFragments = [];
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.hidden = false;
+    }
+
+    function clearError() {
+      errorMessage.textContent = "";
+      errorMessage.hidden = true;
+    }
+
+    function parseFragments(text) {
+      const values = text.trim().split(/[\s,]+/).filter(Boolean);
+      if (!values.length) {
+        throw new Error("Додай числа у поле або завантаж текстовий файл.");
+      }
+      const invalid = values.find((value) => !/^\d{6}$/.test(value));
+      if (invalid) {
+        throw new Error("Кожен фрагмент має містити рівно шість цифр. Перевір число: " + invalid);
+      }
+      return values;
+    }
+
+    async function readFile(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        parseFragments(text);
+        fragmentsInput.value = text;
+        fileName.textContent = "Завантажено: " + file.name;
+        clearError();
+      } catch (error) {
+        fileName.textContent = "Файл не завантажено";
+        showError(error.message);
+      }
+    }
+
+    fileInput.addEventListener("change", () => readFile(fileInput.files[0]));
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("is-dragging");
+      });
+    });
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("is-dragging");
+      });
+    });
+    dropZone.addEventListener("drop", (event) => {
+      readFile(event.dataTransfer.files[0]);
+    });
+
+    document.getElementById("load-demo").addEventListener("click", () => {
+      fragmentsInput.value = "608017\n248460\n962282\n994725\n177092";
+      fileName.textContent = "Завантажено короткий приклад";
+      clearError();
+      fragmentsInput.focus();
+    });
+
+    function joinedValue(path) {
+      return path[0] + path.slice(1).map((fragment) => fragment.slice(2)).join("");
+    }
+
+    function renderChain(path) {
+      chainList.replaceChildren();
+      path.forEach((fragment, index) => {
+        const item = document.createElement("div");
+        item.className = "chain-item";
+
+        const number = document.createElement("span");
+        number.className = "chain-index";
+        number.textContent = String(index + 1).padStart(2, "0");
+
+        const card = document.createElement("div");
+        card.className = "piece-card" + (index === 0 ? " is-first" : "") + (index === path.length - 1 ? " is-last" : "");
+
+        const label = document.createElement("span");
+        label.className = "piece-label";
+        const labelHint = document.createElement("small");
+        labelHint.textContent = index === 0 ? "Перший фрагмент" : "Фрагмент пазла";
+        const digits = document.createElement("strong");
+        digits.className = "digits-group";
+        const prefix = document.createElement("span");
+        prefix.className = "digit-prefix";
+        prefix.textContent = fragment.slice(0, 2);
+        const middle = document.createElement("span");
+        middle.className = "digit-middle";
+        middle.textContent = fragment.slice(2, 4);
+        const suffix = document.createElement("span");
+        suffix.className = "digit-suffix";
+        suffix.textContent = fragment.slice(4, 6);
+        digits.append(prefix, middle, suffix);
+        label.append(labelHint, digits);
+
+        card.append(label);
+        item.append(number, card);
+
+        const connector = document.createElement("span");
+        connector.className = "join-chip" + (index === path.length - 1 ? " is-end" : "");
+        connector.textContent = index === path.length - 1
+          ? "Кінець"
+          : fragment.slice(-2) + " = " + path[index + 1].slice(0, 2);
+        item.append(connector);
+        chainList.append(item);
+      });
+    }
+
+    function displayBest(path, exact, details) {
+      if (!path || !path.length) return;
+      latestBestPath = path;
+      const signature = path.join("|");
+      if (signature !== lastRenderedPath) {
+        lastRenderedPath = signature;
+        const number = joinedValue(path);
+        joinedNumber.textContent = number;
+        document.getElementById("used-stat").textContent = path.length;
+        document.getElementById("digits-stat").textContent = number.length.toLocaleString("uk-UA");
+        document.getElementById("total-stat").textContent = inputFragments.length;
+        renderChain(path);
+        results.hidden = false;
+      }
+
+      if (exact) {
+        document.getElementById("result-caption").textContent = "Це найдовший можливий ланцюжок для введених фрагментів.";
+      } else {
+        document.getElementById("result-caption").textContent = "Найкращий ланцюжок, знайдений до зупинки. Максимальна довжина ще не підтверджена.";
+      }
+      if (details) {
+        progressDetail.textContent = details;
+      }
+    }
+
+    function finishWorker() {
+      if (activeWorker) {
+        activeWorker.terminate();
+        activeWorker = null;
+      }
+      if (activeWorkerUrl) {
+        URL.revokeObjectURL(activeWorkerUrl);
+        activeWorkerUrl = null;
+      }
+      solveButton.disabled = false;
+      cancelButton.hidden = true;
+      progressSpinner.hidden = true;
+    }
+
+    solveButton.addEventListener("click", () => {
+      clearError();
+      try {
+        inputFragments = parseFragments(fragmentsInput.value);
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
+
+      if (activeWorker) activeWorker.terminate();
+      latestBestPath = [];
+      lastRenderedPath = "";
+      results.hidden = true;
+      progressCard.hidden = false;
+      progressSpinner.hidden = false;
+      progressTitle.textContent = "Шукаю найдовший ланцюжок…";
+      progressDetail.textContent = "Готую список сумісних фрагментів.";
+      solveButton.disabled = true;
+      cancelButton.hidden = false;
+
+      activeWorkerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+      activeWorker = new Worker(activeWorkerUrl);
+      activeWorker.onmessage = (event) => {
+        const data = event.data;
+        if (data.type === "progress") {
+          const bestPath = data.bestPath || [];
+          if (bestPath.length) {
+            displayBest(bestPath, false);
+            const seconds = Math.max(0, Math.round(data.elapsed / 1000));
+            progressDetail.textContent = data.initial
+              ? "Початковий ланцюжок: " + bestPath.length + " фрагментів. Тепер перевіряю, чи існує довший."
+              : "Перевірено " + data.states.toLocaleString("uk-UA") + " варіантів · найкращий зараз — " + bestPath.length + " фрагментів · " + seconds + " с";
+          }
+        } else if (data.type === "done") {
+          displayBest(data.bestPath, true);
+          progressTitle.textContent = "Пошук завершено";
+          progressDetail.textContent = "Перевірено " + data.states.toLocaleString("uk-UA") + " варіантів за " + (data.elapsed / 1000).toFixed(1) + " с.";
+          finishWorker();
+        } else if (data.type === "error") {
+          finishWorker();
+          showError("Не вдалося виконати пошук: " + data.message);
+        }
+      };
+      activeWorker.onerror = () => {
+        finishWorker();
+        showError("Під час пошуку сталася помилка. Перевір введені дані й спробуй ще раз.");
+      };
+      activeWorker.postMessage({ fragments: inputFragments });
+    });
+
+    cancelButton.addEventListener("click", () => {
+      if (!activeWorker) return;
+      finishWorker();
+      progressTitle.textContent = "Пошук зупинено";
+      progressDetail.textContent = "Показано найкращий знайдений варіант; його максимальність не підтверджена.";
+      if (latestBestPath.length) displayBest(latestBestPath, false);
+    });
+
+    clearButton.addEventListener("click", () => {
+      if (activeWorker) finishWorker();
+      fileInput.value = "";
+      fragmentsInput.value = "";
+      fileName.textContent = "Файл ще не обрано";
+      progressCard.hidden = true;
+      results.hidden = true;
+      progressSpinner.hidden = false;
+      latestBestPath = [];
+      lastRenderedPath = "";
+      inputFragments = [];
+      clearError();
+      fragmentsInput.focus();
+    });
+
+    document.getElementById("copy-button").addEventListener("click", async () => {
+      const text = joinedNumber.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyStatus.textContent = "Скопійовано!";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(joinedNumber);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyStatus.textContent = "Виділено — скопіюй комбінацією клавіш.";
+      }
+    });
+  </script>
+</body>
+</html>
