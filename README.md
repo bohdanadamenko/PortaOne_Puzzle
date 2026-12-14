@@ -1,44 +1,6 @@
 <h1><img src="favicon.svg" alt="" width="40" height="40" style="vertical-align: middle;">&nbsp; PortaOne Puzzle</h1>
 
-🌐 Language / Мова: [🇬🇧 English](#english) · [🇺🇦 Українська](#ukrainian)
-
-<a id="english"></a>
-
-## 🇬🇧 English
-
-Find the longest one-row chain of six-digit fragments. Join two fragments when the first one's last two digits match the next fragment's first two digits. Use each fragment at most once; the result contains at least six digits.
-
-### 🌐 Use the browser visualizer
-
-1. Download this repository as a ZIP and unzip it, or clone it with Git.
-2. Open `index.html` in a modern browser. You do not need to install Python or other software.
-3. Load `source_example.txt` by dragging it onto the page or choosing it. You can also paste fragments into the text box or try the built-in short example.
-4. Click **Find the longest chain**. The browser searches in the background, shows progress, and keeps the page responsive.
-5. Review the joined number and visual connections, then click **Copy number** if you need the result.
-
-`index.html` contains the page structure; `app.js` validates input, runs the exact search in a background Web Worker, and updates the visualization. Keep both files in the same folder. Input data is processed locally and is not uploaded. Exact search may take time for large lists.
-
-### 📥 Input format
-
-- Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are preserved.
-- In a text file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
-- The repository includes the 142-fragment example in `source_example.txt`.
-
-### 🐍 Python command-line version
-
-```bash
-python3 puzzle_solver.py --file source_example.txt
-```
-
-For manual input, run `python3 puzzle_solver.py --manual`; enter fragments and submit an empty line to finish. Running without options opens a mode menu.
-
-### 🧪 Checks
-
-```bash
-python3 -m unittest -v
-```
-
-Verbose test output shows a short Ukrainian description of each check. The tests cover valid fragments, leading zeros, invalid input, file parsing, joins, and the minimum result length.
+🌐 Мова / Language: [🇺🇦 Українська](#ukrainian) · [🇬🇧 English](#english)
 
 <a id="ukrainian"></a>
 
@@ -77,3 +39,41 @@ python3 -m unittest -v
 ```
 
 У докладному режимі перед результатом кожної перевірки виводиться короткий опис українською. Тести перевіряють формат фрагментів, початкові нулі, некоректний ввід, читання файлу, стикування й мінімальну довжину результату.
+
+<a id="english"></a>
+
+## 🇬🇧 English
+
+Find the longest one-row chain of six-digit fragments. Join two fragments when the first one's last two digits match the next fragment's first two digits. Use each fragment at most once; the result contains at least six digits.
+
+### 🌐 Use the browser visualizer
+
+1. Download this repository as a ZIP and unzip it, or clone it with Git.
+2. Open `index.html` in a modern browser. You do not need to install Python or other software.
+3. Load `source_example.txt` by dragging it onto the page or choosing it. You can also paste fragments into the text box or try the built-in short example.
+4. Click **Find the longest chain**. The browser searches in the background, shows progress, and keeps the page responsive.
+5. Review the joined number and visual connections, then click **Copy number** if you need the result.
+
+`index.html` contains the page structure; `app.js` validates input, runs the exact search in a background Web Worker, and updates the visualization. Keep both files in the same folder. Input data is processed locally and is not uploaded. Exact search may take time for large lists.
+
+### 📥 Input format
+
+- Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are preserved.
+- In a text file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
+- The repository includes the 142-fragment example in `source_example.txt`.
+
+### 🐍 Python command-line version
+
+```bash
+python3 puzzle_solver.py --file source_example.txt
+```
+
+For manual input, run `python3 puzzle_solver.py --manual`; enter fragments and submit an empty line to finish. Running without options opens a mode menu.
+
+### 🧪 Checks
+
+```bash
+python3 -m unittest -v
+```
+
+Verbose test output shows a short Ukrainian description of each check. The tests cover valid fragments, leading zeros, invalid input, file parsing, joins, and the minimum result length.

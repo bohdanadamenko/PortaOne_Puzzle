@@ -150,6 +150,12 @@
     .how-step strong { display: block; font-size: .94rem; }
     .how-step p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; }
     footer { padding: 22px 0 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; text-align: center; }
+    .footer-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 20px; }
+    .social-links { display: flex; align-items: center; gap: 10px; }
+    .social-link { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .social-link:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 5px 14px rgba(34, 39, 38, .12); }
+    .social-link:focus-visible { outline: 3px solid rgba(239, 127, 27, .35); outline-offset: 3px; }
+    .social-link svg { width: 17px; height: 17px; fill: currentColor; }
 
     @media (max-width: 760px) {
       .hero { grid-template-columns: 1fr; gap: 23px; padding-top: 27px; }
@@ -311,7 +317,21 @@
     </section>
   </main>
 
-  <footer class="page-shell">Цифровий пазл PortaOne # BaD-2026 · Працює локально у браузері</footer>
+  <footer class="page-shell">
+    <div class="footer-content">
+      <span>Цифровий пазл PortaOne # BaD-2026 · Працює локально у браузері</span>
+      <nav class="social-links" aria-label="Соціальні мережі">
+        <a class="social-link" href="https://github.com/bohdanadamenko/PortaOne_Puzzle" target="_blank" rel="noopener noreferrer" aria-label="Відкрити репозиторій PortaOne Puzzle на GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.75 2.64 3.08 1.87.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.62 5.23-5.11 5.51.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <a class="social-link" href="https://t.me/a_bohdan10" target="_blank" rel="noopener noreferrer" aria-label="Відкрити профіль у Telegram">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.8 3.2a1.2 1.2 0 0 0-1.28-.18L2.1 10.3a1.3 1.3 0 0 0 .16 2.45l4.7 1.47 1.75 5.34a1.3 1.3 0 0 0 2.2.48l2.64-2.7 4.62 3.4a1.3 1.3 0 0 0 2.04-.78l3.08-15.5a1.2 1.2 0 0 0-.49-1.26ZM9.1 13.83l8.75-6.02-6.8 7.5-.36 3.27-1.6-4.75Zm9.33 5.02-5.15-3.8 5.95-6.57-2.04 10.37Z"/></svg>
+          <span>Telegram</span>
+        </a>
+      </nav>
+    </div>
+  </footer>
 
   <script src="app.js"></script>
 </body>
