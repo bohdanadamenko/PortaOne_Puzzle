@@ -13,7 +13,7 @@
     * початкові нулі дозволені й зберігаються.
 
 Приклади запуску:
-    python3 puzzle_solver.py --file source.txt
+    python3 puzzle_solver.py --file source_example.txt
     python3 puzzle_solver.py --manual
 
 У ручному режимі введіть фрагменти та завершіть введення порожнім рядком.
@@ -433,7 +433,7 @@ def main() -> int:
         "одному на рядок або розділити пробілами чи комами. Початкові нулі "
         "зберігаються. Результат міститиме щонайменше шість цифр.\n\n"
         "Приклади:\n"
-        "  python3 puzzle_solver.py --file source.txt\n"
+        "  python3 puzzle_solver.py --file source_example.txt\n"
         "  python3 puzzle_solver.py --manual"
     )
     args = parser.parse_args()

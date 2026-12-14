@@ -13,12 +13,12 @@ Find the longest one-row chain of numeric fragments. Join two fragments when the
 - Use a UTF-8 text file or enter fragments manually.
 - Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are preserved.
 - In a file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
-- The repository includes sample input in `source.txt`.
+- The repository includes sample input in `source_example.txt`.
 
 ### 🚀 Run
 
 ```bash
-python3 puzzle_solver.py --file source.txt
+python3 puzzle_solver.py --file source_example.txt
 ```
 
 For manual input:
@@ -37,6 +37,8 @@ The program prints the longest chain, the number of fragments used, and the join
 python3 -m unittest -v
 ```
 
+Verbose test output shows a short Ukrainian description of each check. The tests cover valid six-digit fragments, leading zeros, invalid input, file parsing, joins, and the minimum result length.
+
 <a id="ukrainian"></a>
 
 ## 🇺🇦 Українська
@@ -48,12 +50,12 @@ python3 -m unittest -v
 - Дані можна завантажити з текстового файлу UTF-8 або ввести вручну.
 - Кожен фрагмент має містити рівно шість цифр (`0`–`9`). Початкові нулі зберігаються.
 - У файлі записуйте по одному фрагменту на рядок або розділяйте їх пробілами чи комами. Порожні рядки ігноруються.
-- Приклад вхідних даних міститься у файлі `source.txt`.
+- Приклад вхідних даних міститься у файлі `source_example.txt`.
 
 ### 🚀 Запуск
 
 ```bash
-python3 puzzle_solver.py --file source.txt
+python3 puzzle_solver.py --file source_example.txt
 ```
 
 Для ручного вводу:
@@ -71,3 +73,5 @@ python3 puzzle_solver.py --manual
 ```bash
 python3 -m unittest -v
 ```
+
+У докладному режимі перед результатом кожної перевірки виводиться короткий опис українською. Тести перевіряють шестизначний формат, збереження початкових нулів, відхилення некоректного вводу, читання файлу, стикування фрагментів і мінімальну довжину результату.
