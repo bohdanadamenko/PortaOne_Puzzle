@@ -1,4 +1,9 @@
-<h1><img src="favicon.svg" alt="" width="40" height="40" style="vertical-align: middle;">&nbsp; PortaOne Puzzle</h1>
+<table>
+  <tr>
+    <td valign="middle"><img src="favicon.svg" alt="" width="36" height="36"></td>
+    <td valign="middle"><h1>PortaOne Puzzle</h1></td>
+  </tr>
+</table>
 
 🌐 Мова / Language: [🇺🇦 Українська](#ukrainian) · [🇬🇧 English](#english)
 
