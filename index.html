@@ -74,7 +74,7 @@
     .drop-zone strong { display: block; font-size: .95rem; }
     .drop-zone span { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; }
     .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
-    .file-button { display: inline-flex; min-height: 42px; margin-top: 12px; padding: 0 15px; align-items: center; justify-content: center; border: 1px solid #e6c6a5; border-radius: 11px; background: white; color: var(--accent-dark); cursor: pointer; font-size: .9rem; font-weight: 750; }
+    .file-button { display: inline-flex; min-height: 42px; margin-top: 12px; padding: 0 15px; align-items: center; justify-content: center; border: 1px solid #e6c6a5; border-radius: 11px; background: white; color: var(--accent-dark); box-shadow: 0 4px 10px rgba(41, 46, 49, .08); cursor: pointer; font-size: .9rem; font-weight: 750; }
     .file-button:hover { border-color: var(--accent); }
     .file-name { min-height: 22px; margin: 8px 0 0; color: var(--accent-dark); font-size: .82rem; overflow-wrap: anywhere; }
 
@@ -88,10 +88,10 @@
     .dot-separator { color: #9ca9ad; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 25px; }
-    .button { display: inline-flex; min-height: 50px; padding: 0 20px; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 13px; cursor: pointer; font-weight: 800; transition: transform .16s ease, background .16s ease, box-shadow .16s ease; }
+    .button { display: inline-flex; min-height: 50px; padding: 0 20px; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 13px; box-shadow: 0 5px 13px rgba(23, 42, 58, .09); cursor: pointer; font-weight: 800; transition: transform .16s ease, background .16s ease, box-shadow .16s ease; }
     .button:hover:not(:disabled) { transform: translateY(-1px); }
     .button:disabled { cursor: not-allowed; opacity: .55; }
-    .button-primary { background: var(--accent); color: #172a3a; box-shadow: 0 8px 18px rgba(239,127,27,.22); }
+    .button-primary { background: var(--accent); color: white; box-shadow: 0 7px 16px rgba(202, 97, 13, .24); }
     .button-primary:hover:not(:disabled) { background: #df6e0d; }
     .button-secondary { border: 1px solid var(--line); background: white; color: var(--ink); }
     .button-danger { background: var(--danger-soft); color: var(--danger); }
@@ -117,7 +117,7 @@
     .number-card { position: relative; padding: 19px; border-radius: 17px; background: #182f3e; color: white; }
     .number-top { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .number-top strong { font-size: .9rem; }
-    .copy-button { min-height: 36px; padding: 0 11px; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; background: rgba(255,255,255,.08); color: white; cursor: pointer; font-size: .82rem; font-weight: 750; }
+    .copy-button { min-height: 36px; padding: 0 11px; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; background: rgba(255,255,255,.08); color: white; box-shadow: 0 3px 8px rgba(0,0,0,.12); cursor: pointer; font-size: .82rem; font-weight: 750; }
     .copy-button:hover { background: rgba(255,255,255,.16); }
     .joined-number { display: block; max-height: 230px; overflow: auto; color: #ffd2ad; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(.85rem, 2vw, 1.05rem); line-height: 1.8; overflow-wrap: anywhere; word-break: break-all; }
     .chain-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; margin: 29px 0 12px; }
