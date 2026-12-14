@@ -1,4 +1,4 @@
-# 🧩 PortaOne Puzzle
+<h1><img src="favicon.svg" alt="" width="40" height="40" align="center"> PortaOne Puzzle</h1>
 
 🌐 Language / Мова: [🇬🇧 English](#english) · [🇺🇦 Українська](#ukrainian)
 
