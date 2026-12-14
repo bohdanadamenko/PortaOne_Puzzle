@@ -16,7 +16,7 @@ Find the longest one-row chain of six-digit fragments. Join two fragments when t
 4. Click **Find the longest chain**. The browser searches in the background, shows progress, and keeps the page responsive.
 5. Review the joined number and visual connections, then click **Copy number** if you need the result.
 
-The file is processed locally in your browser and is not uploaded. Exact search may take time for large lists.
+`index.html` contains the page structure; `app.js` validates input, runs the exact search in a background Web Worker, and updates the visualization. Keep both files in the same folder. Input data is processed locally and is not uploaded. Exact search may take time for large lists.
 
 ### 📥 Input format
 
@@ -54,7 +54,7 @@ Verbose test output shows a short Ukrainian description of each check. The tests
 4. Натисни **Знайти найдовший ланцюжок**. Пошук працює у фоновому потоці браузера: сторінка показує перебіг і залишається чутливою до натискань.
 5. Переглянь з’єднане число й схему стикувань. Натисни **Скопіювати число**, щоб скопіювати результат.
 
-Файл обробляється локально у браузері й нікуди не надсилається. Точний пошук на великих списках може тривати довше.
+`index.html` містить структуру сторінки, а `app.js` перевіряє ввід, виконує точний пошук у фоновому Web Worker і оновлює візуалізацію. Зберігай обидва файли в одній папці. Дані обробляються локально й нікуди не надсилаються. Пошук на великих списках може тривати довше.
 
 ### 📥 Формат вводу
 
