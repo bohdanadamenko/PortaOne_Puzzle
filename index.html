@@ -13,10 +13,10 @@
       --surface: #ffffff;
       --ink: #172a3a;
       --muted: #5b6b75;
-      --line: #dce5e2;
-      --teal: #087f72;
-      --teal-dark: #05665d;
-      --teal-soft: #e7f5f1;
+      --line: #e5e0dc;
+      --accent: #ef7f1b;
+      --accent-dark: #a84f0b;
+      --accent-soft: #fff1e2;
       --orange: #e97842;
       --orange-soft: #fff0e8;
       --blue: #477b9a;
@@ -32,31 +32,31 @@
     body {
       margin: 0;
       background:
-        radial-gradient(ellipse at 86% 4%, rgba(205, 235, 226, .7), transparent 32rem),
+        radial-gradient(ellipse at 86% 4%, rgba(239, 127, 27, .12), transparent 32rem),
         var(--paper);
       color: var(--ink);
       line-height: 1.55;
     }
     button, textarea, input { font: inherit; }
     button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
-    a { color: var(--teal-dark); }
+    a { color: var(--accent-dark); }
     :focus-visible { outline: 3px solid #efa15c; outline-offset: 3px; }
 
     .page-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
     .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .02em; }
-    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--teal); color: white; font-size: 19px; }
+    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--accent); color: white; font-size: 19px; }
     .top-link { color: var(--muted); font-size: .92rem; font-weight: 650; text-decoration: none; }
-    .top-link:hover { color: var(--teal-dark); }
+    .top-link:hover { color: var(--accent-dark); }
 
     .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 42px; align-items: center; padding: 42px 0 36px; }
-    .eyebrow { margin: 0 0 12px; color: var(--teal-dark); font-size: .76rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+    .eyebrow { margin: 0 0 12px; color: var(--accent-dark); font-size: .76rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
     h1 { max-width: 700px; margin: 0; font-size: clamp(2.35rem, 5.2vw, 4.4rem); line-height: 1.04; letter-spacing: -.055em; }
     .hero-copy { max-width: 620px; margin: 20px 0 0; color: var(--muted); font-size: 1.1rem; }
-    .rules-card { padding: 22px; border: 1px solid rgba(8, 127, 114, .14); border-radius: 20px; background: rgba(255,255,255,.82); box-shadow: var(--shadow); }
+    .rules-card { padding: 22px; border: 1px solid rgba(239, 127, 27, .18); border-radius: 20px; background: rgba(255,255,255,.82); box-shadow: var(--shadow); }
     .rules-card h2 { margin: 0 0 13px; font-size: 1rem; }
     .rule { display: flex; gap: 11px; align-items: flex-start; margin: 11px 0 0; color: var(--muted); font-size: .93rem; }
-    .rule-icon { display: grid; flex: 0 0 27px; height: 27px; place-items: center; border-radius: 9px; background: var(--teal-soft); color: var(--teal-dark); font-size: .8rem; font-weight: 850; }
+    .rule-icon { display: grid; flex: 0 0 27px; height: 27px; place-items: center; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); font-size: .8rem; font-weight: 850; }
 
     .panel { margin: 12px 0 68px; padding: clamp(22px, 4vw, 42px); border: 1px solid var(--line); border-radius: 28px; background: var(--surface); box-shadow: var(--shadow); }
     .section-heading { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 27px; }
@@ -68,22 +68,22 @@
     .input-card { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 19px; background: #fcfdfb; }
     .input-card h3 { margin: 0 0 5px; font-size: 1rem; }
     .input-card > p { min-height: 48px; margin: 0 0 15px; color: var(--muted); font-size: .9rem; }
-    .drop-zone { position: relative; display: grid; min-height: 154px; padding: 20px; place-items: center; border: 1.5px dashed #9bb9b4; border-radius: 15px; background: var(--teal-soft); text-align: center; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
-    .drop-zone.is-dragging { transform: translateY(-2px); border-color: var(--teal); background: #d9f0e9; }
-    .drop-icon { display: grid; width: 42px; height: 42px; margin: 0 auto 8px; place-items: center; border-radius: 14px; background: white; color: var(--teal-dark); font-size: 1.25rem; }
+    .drop-zone { position: relative; display: grid; min-height: 154px; padding: 20px; place-items: center; border: 1.5px dashed #dca76e; border-radius: 15px; background: var(--accent-soft); text-align: center; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+    .drop-zone.is-dragging { transform: translateY(-2px); border-color: var(--accent); background: #ffe7ce; }
+    .drop-icon { display: grid; width: 42px; height: 42px; margin: 0 auto 8px; place-items: center; border-radius: 14px; background: white; color: var(--accent-dark); font-size: 1.25rem; }
     .drop-zone strong { display: block; font-size: .95rem; }
     .drop-zone span { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; }
     .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
-    .file-button { display: inline-flex; min-height: 42px; margin-top: 12px; padding: 0 15px; align-items: center; justify-content: center; border: 1px solid #b9d1cc; border-radius: 11px; background: white; color: var(--teal-dark); cursor: pointer; font-size: .9rem; font-weight: 750; }
-    .file-button:hover { border-color: var(--teal); }
-    .file-name { min-height: 22px; margin: 8px 0 0; color: var(--teal-dark); font-size: .82rem; overflow-wrap: anywhere; }
+    .file-button { display: inline-flex; min-height: 42px; margin-top: 12px; padding: 0 15px; align-items: center; justify-content: center; border: 1px solid #e6c6a5; border-radius: 11px; background: white; color: var(--accent-dark); cursor: pointer; font-size: .9rem; font-weight: 750; }
+    .file-button:hover { border-color: var(--accent); }
+    .file-name { min-height: 22px; margin: 8px 0 0; color: var(--accent-dark); font-size: .82rem; overflow-wrap: anywhere; }
 
     .textarea-label { display: block; margin-bottom: 8px; font-size: .88rem; font-weight: 750; }
-    textarea { display: block; width: 100%; min-height: 154px; resize: vertical; padding: 13px 14px; border: 1px solid #cedbd8; border-radius: 14px; background: white; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .91rem; line-height: 1.7; }
+    textarea { display: block; width: 100%; min-height: 154px; resize: vertical; padding: 13px 14px; border: 1px solid #ded7d0; border-radius: 14px; background: white; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .91rem; line-height: 1.7; }
     textarea::placeholder { color: #87949b; }
     .input-note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; }
     .sample-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 15px; }
-    .text-button { padding: 5px 0; border: 0; background: transparent; color: var(--teal-dark); cursor: pointer; font-size: .86rem; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+    .text-button { padding: 5px 0; border: 0; background: transparent; color: var(--accent-dark); cursor: pointer; font-size: .86rem; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
     .text-button:hover { color: var(--orange); }
     .dot-separator { color: #9ca9ad; }
 
@@ -91,16 +91,16 @@
     .button { display: inline-flex; min-height: 50px; padding: 0 20px; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 13px; cursor: pointer; font-weight: 800; transition: transform .16s ease, background .16s ease, box-shadow .16s ease; }
     .button:hover:not(:disabled) { transform: translateY(-1px); }
     .button:disabled { cursor: not-allowed; opacity: .55; }
-    .button-primary { background: var(--teal); color: white; box-shadow: 0 8px 18px rgba(8,127,114,.2); }
-    .button-primary:hover:not(:disabled) { background: var(--teal-dark); }
+    .button-primary { background: var(--accent); color: #172a3a; box-shadow: 0 8px 18px rgba(239,127,27,.22); }
+    .button-primary:hover:not(:disabled) { background: #df6e0d; }
     .button-secondary { border: 1px solid var(--line); background: white; color: var(--ink); }
     .button-danger { background: var(--danger-soft); color: var(--danger); }
     .privacy-note { margin: 14px 0 0; color: var(--muted); font-size: .82rem; }
     .error-message { margin: 17px 0 0; padding: 12px 15px; border: 1px solid #f1c0bb; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-weight: 650; }
     [hidden] { display: none !important; }
 
-    .progress-card { display: flex; gap: 13px; align-items: center; margin-top: 22px; padding: 15px 17px; border: 1px solid #cfe5df; border-radius: 15px; background: #f3fbf8; }
-    .spinner { width: 22px; height: 22px; flex: 0 0 22px; border: 3px solid #c5e1db; border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; }
+    .progress-card { display: flex; gap: 13px; align-items: center; margin-top: 22px; padding: 15px 17px; border: 1px solid #efd4b8; border-radius: 15px; background: #fff8f1; }
+    .spinner { width: 22px; height: 22px; flex: 0 0 22px; border: 3px solid #f4dfca; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
     .progress-text { min-width: 0; }
     .progress-text strong { display: block; font-size: .9rem; }
     .progress-text span { display: block; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
@@ -119,11 +119,11 @@
     .number-top strong { font-size: .9rem; }
     .copy-button { min-height: 36px; padding: 0 11px; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; background: rgba(255,255,255,.08); color: white; cursor: pointer; font-size: .82rem; font-weight: 750; }
     .copy-button:hover { background: rgba(255,255,255,.16); }
-    .joined-number { display: block; max-height: 230px; overflow: auto; color: #c3f1e5; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(.85rem, 2vw, 1.05rem); line-height: 1.8; overflow-wrap: anywhere; word-break: break-all; }
+    .joined-number { display: block; max-height: 230px; overflow: auto; color: #ffd2ad; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(.85rem, 2vw, 1.05rem); line-height: 1.8; overflow-wrap: anywhere; word-break: break-all; }
     .chain-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; margin: 29px 0 12px; }
     .chain-title h3 { margin: 0; font-size: 1.08rem; }
     .chain-title span { color: var(--muted); font-size: .8rem; }
-    .chain-viewport { max-height: 520px; overflow: auto; padding: 4px 10px 4px 2px; scrollbar-color: #aac9c2 transparent; }
+    .chain-viewport { max-height: 520px; overflow: auto; padding: 4px 10px 4px 2px; scrollbar-color: #d5a26d transparent; }
     .chain-list { display: grid; gap: 7px; }
     .chain-item { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
     .chain-index { color: #72828b; font-size: .78rem; font-weight: 800; text-align: right; }
@@ -136,7 +136,7 @@
     .digit-prefix { color: var(--blue); }
     .digit-middle { color: var(--ink); }
     .digit-suffix { color: var(--orange); }
-    .join-chip { min-width: 88px; padding: 5px 8px; border-radius: 9px; background: var(--teal-soft); color: var(--teal-dark); font-size: .72rem; font-weight: 850; text-align: center; white-space: nowrap; }
+    .join-chip { min-width: 88px; padding: 5px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); font-size: .72rem; font-weight: 850; text-align: center; white-space: nowrap; }
     .join-chip.is-end { background: var(--orange-soft); color: #a9471e; }
 
     .how-section { display: grid; grid-template-columns: .7fr 1.3fr; gap: 32px; align-items: start; margin: 0 0 70px; }
@@ -185,7 +185,7 @@
   <header class="page-shell topbar">
     <a class="brand" href="#top" aria-label="PortaOne Puzzle — на початок">
       <span class="brand-mark" aria-hidden="true">🧩</span>
-      <span>PORTAONE <span style="color:var(--teal)">PUZZLE</span></span>
+      <span>PORTAONE <span style="color:var(--accent)">PUZZLE</span></span>
     </a>
     <a class="top-link" href="#how-it-works">Як це працює <span aria-hidden="true">↓</span></a>
   </header>
