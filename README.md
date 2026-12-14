@@ -6,34 +6,31 @@
 
 ## 🇬🇧 English
 
-Find the longest one-row chain of numeric fragments. Join two fragments when the first one's last two digits match the next fragment's first two digits. Use each fragment at most once. The result is at least 6 digits long.
+Find the longest one-row chain of six-digit fragments. Join two fragments when the first one's last two digits match the next fragment's first two digits. Use each fragment at most once; the result contains at least six digits.
 
-### 🌐 Browser visualizer
+### 🌐 Use the browser visualizer
 
-Open `index.html` in a modern browser. No installation is needed. Load `source_example.txt` by dragging it onto the page or choosing it, paste fragments manually, or try the built-in short example. The page shows the joined number, each connection, and search progress.
+1. Download this repository as a ZIP and unzip it, or clone it with Git.
+2. Open `index.html` in a modern browser. You do not need to install Python or other software.
+3. Load `source_example.txt` by dragging it onto the page or choosing it. You can also paste fragments into the text box or try the built-in short example.
+4. Click **Find the longest chain**. The browser searches in the background, shows progress, and keeps the page responsive.
+5. Review the joined number and visual connections, then click **Copy number** if you need the result.
+
+The file is processed locally in your browser and is not uploaded. Exact search may take time for large lists.
 
 ### 📥 Input format
 
-- Use a UTF-8 text file or enter fragments manually.
 - Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are preserved.
-- In a file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
-- The repository includes sample input in `source_example.txt`.
+- In a text file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
+- The repository includes the 142-fragment example in `source_example.txt`.
 
-### 🚀 Run
+### 🐍 Python command-line version
 
 ```bash
 python3 puzzle_solver.py --file source_example.txt
 ```
 
-For manual input:
-
-```bash
-python3 puzzle_solver.py --manual
-```
-
-Enter fragments one per line or separated by spaces or commas. Submit an empty line to finish. Running without options opens a mode menu.
-
-The program prints the longest chain, the number of fragments used, and the joined number. Exact search may take time on large inputs; progress is shown while it runs.
+For manual input, run `python3 puzzle_solver.py --manual`; enter fragments and submit an empty line to finish. Running without options opens a mode menu.
 
 ### 🧪 Checks
 
@@ -41,40 +38,37 @@ The program prints the longest chain, the number of fragments used, and the join
 python3 -m unittest -v
 ```
 
-Verbose test output shows a short Ukrainian description of each check. The tests cover valid six-digit fragments, leading zeros, invalid input, file parsing, joins, and the minimum result length.
+Verbose test output shows a short Ukrainian description of each check. The tests cover valid fragments, leading zeros, invalid input, file parsing, joins, and the minimum result length.
 
 <a id="ukrainian"></a>
 
 ## 🇺🇦 Українська
 
-Програма знаходить найдовший однорядний ланцюжок цифрових фрагментів. З'єднуйте фрагменти, коли дві останні цифри попереднього збігаються з двома першими наступного. Кожен фрагмент можна використати лише один раз. Результат містить щонайменше 6 цифр.
+Програма знаходить найдовший однорядний ланцюжок шестизначних фрагментів. З’єднуйте числа, коли дві останні цифри попереднього фрагмента збігаються з двома першими цифрами наступного. Кожен фрагмент можна використати лише один раз; результат містить щонайменше шість цифр.
 
-### 🌐 Візуалізатор у браузері
+### 🌐 Як користуватися візуалізатором
 
-Відкрий `index.html` у сучасному браузері — встановлювати нічого не потрібно. Завантаж `source_example.txt` перетягуванням або через вибір файлу, встав числа вручну чи спробуй вбудований короткий приклад. Сторінка покаже з'єднане число, кожне стикування та перебіг пошуку.
+1. Завантаж цей репозиторій як ZIP-архів і розпакуй його або склонуй за допомогою Git.
+2. Відкрий `index.html` у сучасному браузері. Встановлювати Python чи інші програми не потрібно.
+3. Завантаж `source_example.txt` перетягуванням на сторінку або через вибір файлу. Також можна вставити фрагменти в текстове поле чи спробувати короткий вбудований приклад.
+4. Натисни **Знайти найдовший ланцюжок**. Пошук працює у фоновому потоці браузера: сторінка показує перебіг і залишається чутливою до натискань.
+5. Переглянь з’єднане число й схему стикувань. Натисни **Скопіювати число**, щоб скопіювати результат.
+
+Файл обробляється локально у браузері й нікуди не надсилається. Точний пошук на великих списках може тривати довше.
 
 ### 📥 Формат вводу
 
-- Дані можна завантажити з текстового файлу UTF-8 або ввести вручну.
 - Кожен фрагмент має містити рівно шість цифр (`0`–`9`). Початкові нулі зберігаються.
-- У файлі записуйте по одному фрагменту на рядок або розділяйте їх пробілами чи комами. Порожні рядки ігноруються.
-- Приклад вхідних даних міститься у файлі `source_example.txt`.
+- У текстовому файлі записуй по одному фрагменту на рядок або розділяй їх пробілами чи комами. Порожні рядки ігноруються.
+- У репозиторії є приклад із 142 фрагментів — `source_example.txt`.
 
-### 🚀 Запуск
+### 🐍 Версія для командного рядка Python
 
 ```bash
 python3 puzzle_solver.py --file source_example.txt
 ```
 
-Для ручного вводу:
-
-```bash
-python3 puzzle_solver.py --manual
-```
-
-Вводьте фрагменти по одному на рядок або розділяйте пробілами чи комами. Порожній рядок завершує ввід. Запуск без параметрів відкриває меню вибору режиму.
-
-Програма виводить найдовший ланцюжок, кількість використаних фрагментів і з'єднане число. Точний пошук на великих наборах може тривати довше; під час роботи програма показує прогрес.
+Для ручного вводу запусти `python3 puzzle_solver.py --manual`, введи фрагменти й заверши порожнім рядком. Запуск без параметрів відкриває меню вибору режиму.
 
 ### 🧪 Перевірки
 
@@ -82,4 +76,4 @@ python3 puzzle_solver.py --manual
 python3 -m unittest -v
 ```
 
-У докладному режимі перед результатом кожної перевірки виводиться короткий опис українською. Тести перевіряють шестизначний формат, збереження початкових нулів, відхилення некоректного вводу, читання файлу, стикування фрагментів і мінімальну довжину результату.
+У докладному режимі перед результатом кожної перевірки виводиться короткий опис українською. Тести перевіряють формат фрагментів, початкові нулі, некоректний ввід, читання файлу, стикування й мінімальну довжину результату.
