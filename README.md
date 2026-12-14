@@ -1,16 +1,20 @@
-# PortaOne Puzzle
+# 🧩 PortaOne Puzzle
 
-## English
+🌐 Language / Мова: [🇬🇧 English](#english) · [🇺🇦 Українська](#ukrainian)
 
-This command-line program finds the longest one-row chain of numeric fragments. A fragment can follow another when the first fragment's last two digits match the next fragment's first two digits. Each fragment can be used once. The result is at least 6 digits long.
+<a id="english"></a>
 
-### Input format
+## 🇬🇧 English
+
+Find the longest one-row chain of numeric fragments. Join two fragments when the first one's last two digits match the next one's first two digits. Use each fragment at most once. The result is at least 6 digits long.
+
+### 📥 Input format
 
 - Use a UTF-8 text file or enter fragments manually.
-- Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are kept.
-- In a file, put one fragment per line, or separate fragments with spaces or commas. Blank lines are ignored.
+- Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are preserved.
+- In a file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
 
-### Run
+### 🚀 Run
 
 ```bash
 python3 puzzle_solver.py --file source.txt
@@ -24,25 +28,27 @@ python3 puzzle_solver.py --manual
 
 Enter fragments one per line or separated by spaces or commas. Submit an empty line to finish. Running without options opens a mode menu.
 
-The program prints the longest chain, the number of fragments used, and the joined number. Exact search can take time on large inputs; progress is printed while it runs.
+The program prints the longest chain, the number of fragments used, and the joined number. Exact search may take time on large inputs; progress is shown while it runs.
 
-### Checks
+### 🧪 Checks
 
 ```bash
 python3 -m unittest -v
 ```
 
-## Українська
+<a id="ukrainian"></a>
 
-Ця консольна програма знаходить найдовший однорядний ланцюжок цифрових фрагментів. Фрагмент можна поставити після іншого, якщо його перші дві цифри збігаються з двома останніми цифрами попереднього. Кожен фрагмент можна використати один раз. Результат містить щонайменше 6 цифр.
+## 🇺🇦 Українська
 
-### Формат вводу
+Програма знаходить найдовший однорядний ланцюжок цифрових фрагментів. З'єднуйте фрагменти, коли дві останні цифри попереднього збігаються з двома першими наступного. Кожен фрагмент можна використати лише один раз. Результат містить щонайменше 6 цифр.
+
+### 📥 Формат вводу
 
 - Дані можна завантажити з текстового файлу UTF-8 або ввести вручну.
 - Кожен фрагмент має містити рівно шість цифр (`0`–`9`). Початкові нулі зберігаються.
-- У файлі записуйте по одному фрагменту на рядок або розділяйте фрагменти пробілами чи комами. Порожні рядки ігноруються.
+- У файлі записуйте по одному фрагменту на рядок або розділяйте їх пробілами чи комами. Порожні рядки ігноруються.
 
-### Запуск
+### 🚀 Запуск
 
 ```bash
 python3 puzzle_solver.py --file source.txt
@@ -58,7 +64,7 @@ python3 puzzle_solver.py --manual
 
 Програма виводить найдовший ланцюжок, кількість використаних фрагментів і з'єднане число. Точний пошук на великих наборах може тривати довше; під час роботи програма показує прогрес.
 
-### Перевірки
+### 🧪 Перевірки
 
 ```bash
 python3 -m unittest -v
