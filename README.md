@@ -13,6 +13,7 @@ Find the longest one-row chain of numeric fragments. Join two fragments when the
 - Use a UTF-8 text file or enter fragments manually.
 - Each fragment must contain exactly six digits (`0`–`9`). Leading zeros are preserved.
 - In a file, put one fragment per line or separate them with spaces or commas. Blank lines are ignored.
+- The repository includes sample input in `source.txt`.
 
 ### 🚀 Run
 
@@ -47,6 +48,7 @@ python3 -m unittest -v
 - Дані можна завантажити з текстового файлу UTF-8 або ввести вручну.
 - Кожен фрагмент має містити рівно шість цифр (`0`–`9`). Початкові нулі зберігаються.
 - У файлі записуйте по одному фрагменту на рядок або розділяйте їх пробілами чи комами. Порожні рядки ігноруються.
+- Приклад вхідних даних міститься у файлі `source.txt`.
 
 ### 🚀 Запуск
 
