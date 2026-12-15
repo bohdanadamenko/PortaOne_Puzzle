@@ -23,16 +23,62 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from random import Random
 from time import perf_counter
+from textwrap import fill
 
 
 # Обмеження кешу захищає пам'ять на великих наборах. Якщо кеш заповниться,
 # алгоритм продовжить точний пошук без додавання нових станів до кешу.
 # Це може збільшити час роботи, але не впливає на правильність відповіді.
 CACHE_LIMIT = 5_000_000
+
+# ANSI-кольори додають акценти в інтерактивному терміналі. У перенаправленому
+# виводі кольори вимикаються, щоб файл із результатом залишався чистим.
+COLOR_CODES = {
+    "accent": "\033[38;5;208m",
+    "muted": "\033[38;5;245m",
+    "success": "\033[38;5;71m",
+    "error": "\033[38;5;203m",
+    "bold": "\033[1m",
+    "reset": "\033[0m",
+}
+
+
+def style(text: str, *styles: str) -> str:
+    """Застосовує ANSI-стилі лише тоді, коли вивід підтримує кольори."""
+    color_enabled = (
+        sys.stdout.isatty()
+        and "NO_COLOR" not in os.environ
+        and os.environ.get("TERM") != "dumb"
+    )
+    if not color_enabled:
+        return text
+
+    codes = "".join(COLOR_CODES[item] for item in styles)
+    return f"{codes}{text}{COLOR_CODES['reset']}"
+
+
+def print_banner() -> None:
+    """Показує короткий заголовок програми перед вибором режиму."""
+    print()
+    print(style("🧩 PORTAONE PUZZLE", "accent", "bold"))
+    print(style("━" * 32, "accent"))
+    print("Пошук найдовшого ланцюжка цифрових фрагментів")
+
+
+def print_input_rules() -> None:
+    """Друкує спільні правила вводу перед вибором режиму."""
+    print(
+        "\nПравила вводу:\n"
+        "  • кожен фрагмент — рівно 6 цифр;\n"
+        "  • початкові нулі зберігаються;\n"
+        "  • фрагменти з’єднуються за двома останніми й першими цифрами;\n"
+        "  • кожен фрагмент використовується не більше одного разу."
+    )
 
 
 class PuzzleInputError(ValueError):
@@ -92,15 +138,19 @@ def read_from_file(path: Path) -> list[str]:
 def read_manually() -> list[str]:
     """Приймає фрагменти з клавіатури до порожнього рядка."""
     print(
-        "Формат фрагментів: рівно шість цифр у кожному.\n"
-        "Початкові нулі дозволені. Вводьте фрагменти по одному на рядок або "
-        "розділяйте пробілами чи комами.\n"
-        "Щоб завершити введення, натисніть Enter на порожньому рядку."
+        "\nВведіть фрагменти по одному на рядок або розділяйте їх пробілами "
+        "чи комами.\n"
+        "Потрібно рівно 6 цифр; початкові нулі дозволені.\n"
+        f"{style('Натисніть Enter на порожньому рядку, щоб завершити.', 'muted')}"
     )
 
     fragments: list[str] = []
     while True:
-        line = input("> ").strip()
+        try:
+            line = input(style("  › ", "accent", "bold")).strip()
+        except EOFError:
+            print()
+            break
         if not line:
             break
 
@@ -239,7 +289,10 @@ class LongestChainSolver:
         if len(self.current_path) > len(self.best_path):
             self.best_path = self.current_path.copy()
             print(
-                f"Знайдено ланцюжок із {len(self.best_path)} фрагментів.",
+                style(
+                    f"  ✓ Новий рекорд: {len(self.best_path)} фрагментів",
+                    "success",
+                ),
                 flush=True,
             )
 
@@ -247,9 +300,12 @@ class LongestChainSolver:
         if self.checked_states % 500_000 == 0:
             elapsed = perf_counter() - self.start_time
             print(
-                f"Перевірено станів: {self.checked_states:,}; "
-                f"найкращий ланцюжок: {len(self.best_path)}; "
-                f"час: {elapsed:.1f} с.",
+                style(
+                    f"  · Перевірено {self.checked_states:,} станів"
+                    f"  |  рекорд: {len(self.best_path)} фрагментів"
+                    f"  |  {elapsed:.1f} с",
+                    "muted",
+                ),
                 flush=True,
             )
 
@@ -344,8 +400,9 @@ class LongestChainSolver:
         """Повертає індекси фрагментів у найдовшому знайденому ланцюжку."""
         self._seed_lower_bound()
         print(
-            f"Початкова довжина: {len(self.best_path)} фрагментів. "
-            "Починаю точний пошук...",
+            style("\nПОШУК", "accent", "bold")
+            + f"  Початкова довжина — {len(self.best_path)} фрагментів.\n"
+            + style("  Перебираю сумісні з’єднання та відсікаю тупикові гілки…", "muted"),
             flush=True,
         )
 
@@ -366,8 +423,8 @@ class LongestChainSolver:
 
         duration = perf_counter() - self.start_time
         print(
-            f"Точний пошук завершено: {self.checked_states:,} станів "
-            f"за {duration:.1f} с.",
+            style("  ✓ Пошук завершено", "success", "bold")
+            + f" — {self.checked_states:,} станів за {duration:.1f} с.",
             flush=True,
         )
         return self.best_path
@@ -376,36 +433,28 @@ class LongestChainSolver:
 def get_fragments(args: argparse.Namespace) -> list[str]:
     """Обирає файл або ручне введення відповідно до аргументів програми."""
     if args.file is not None:
-        print(
-            "Формат файлу: текстовий файл UTF-8; фрагменти можна записати по "
-            "одному на рядок або розділити пробілами чи комами. Кожен фрагмент "
-            "має містити рівно шість цифр. Початкові нулі зберігаються. "
-            "Результат матиме щонайменше шість цифр."
-        )
+        print(f"\nФайл: {style(str(args.file), 'accent')}")
+        print("Фрагменти у форматі UTF-8: по одному на рядок, через пробіл або кому.")
         return read_from_file(args.file)
     if args.manual:
         return read_manually()
 
-    print(
-        "Оберіть спосіб введення:\n"
-        "1 — файл\n"
-        "2 — вручну\n"
-        "В обох режимах кожен фрагмент має містити рівно шість цифр. "
-        "Початкові нулі дозволені; результат матиме щонайменше шість цифр."
-    )
-    choice = input("Ваш вибір: ").strip()
+    print_input_rules()
+    print("\nОберіть спосіб введення:")
+    print(f"  {style('1', 'accent', 'bold')}  📄  Завантажити текстовий файл")
+    print(f"  {style('2', 'accent', 'bold')}  ⌨️  Ввести фрагменти вручну")
 
-    if choice == "1":
-        print(
-            "У файлі фрагменти можна записати по одному на рядок або розділити "
-            "пробілами чи комами."
-        )
-        path = Path(input("Шлях до текстового файлу: ").strip())
-        return read_from_file(path)
-    if choice == "2":
-        return read_manually()
+    while True:
+        choice = input(style("\nВаш вибір [1/2]: ", "bold")).strip()
+        if choice == "1":
+            path_text = input("Шлях до файлу: ").strip().strip('"')
+            if not path_text:
+                raise PuzzleInputError("Шлях до файлу не може бути порожнім.")
+            return read_from_file(Path(path_text))
+        if choice == "2":
+            return read_manually()
 
-    raise PuzzleInputError("Потрібно обрати 1 або 2.")
+        print(style("  Введіть 1 або 2.", "error"))
 
 
 def main() -> int:
@@ -439,29 +488,26 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        print(
-            "Цифровий пазл: програма з'єднує фрагменти, коли дві останні цифри "
-            "одного збігаються з двома першими цифрами наступного. Кожен фрагмент "
-            "можна використати лише один раз; програма шукає найдовший ланцюжок. "
-            "Кожен фрагмент має шість цифр, тому результат міститиме "
-            "щонайменше шість цифр."
-        )
+        print_banner()
         fragments = get_fragments(args)
+        print(f"\nЗчитано фрагментів: {style(str(len(fragments)), 'accent', 'bold')}")
         solver = LongestChainSolver(fragments)
         path = solver.solve()
     except (PuzzleInputError, EOFError) as error:
-        print(f"Помилка: {error}", file=sys.stderr)
+        print(style(f"\n✖ Помилка: {error}", "error", "bold"), file=sys.stderr)
         return 1
 
     chain = [fragments[index] for index in path]
     result = chain[0] + "".join(fragment[2:] for fragment in chain[1:])
 
-    print("\nНайдовший ланцюжок:")
-    print(" -> ".join(chain))
-    print(f"\nВикористано фрагментів: {len(chain)} з {len(fragments)}")
-    print(f"Довжина числа: {len(result)} цифр")
-    print("\nРезультат:")
-    print(result)
+    print("\n" + style("РЕЗУЛЬТАТ", "accent", "bold"))
+    print(style("─" * 32, "accent"))
+    print(f"Фрагментів у ланцюжку: {len(chain)} з {len(fragments)}")
+    print(f"Довжина числа:         {len(result)} цифр")
+    print("\nЗ’єднання:")
+    print(fill(" → ".join(chain), width=80, subsequent_indent="   "))
+    print("\nНайдовше число:")
+    print(style(result, "success", "bold"))
     return 0
 
 
