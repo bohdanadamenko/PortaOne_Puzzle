@@ -14,6 +14,7 @@
 
 Приклади запуску:
     python3 puzzle_solver.py --file source_example.txt
+    python3 puzzle_solver.py --file source_example.txt --output result.txt
     python3 puzzle_solver.py --manual
 
 У ручному режимі введіть фрагменти та завершіть введення порожнім рядком.
@@ -133,6 +134,28 @@ def read_from_file(path: Path) -> list[str]:
             fragments.append(fragment)
 
     return validate_fragments(fragments)
+
+
+def save_result(result: str, output_path: Path, input_path: Path | None) -> Path:
+    """Зберігає готове число окремим UTF-8-файлом."""
+    destination = output_path.expanduser()
+
+    # Не дозволяємо випадково перезаписати вхідний файл результатом пошуку.
+    if input_path is not None:
+        source = input_path.expanduser().resolve()
+        if destination.resolve() == source:
+            raise PuzzleInputError(
+                "Файл результату має відрізнятися від вхідного файлу."
+            )
+
+    try:
+        destination.write_text(f"{result}\n", encoding="utf-8")
+    except OSError as error:
+        raise PuzzleInputError(
+            f"Не вдалося зберегти результат у файл {destination}: {error}"
+        ) from error
+
+    return destination
 
 
 def read_manually() -> list[str]:
@@ -476,6 +499,12 @@ def main() -> int:
         action="store_true",
         help="ввести фрагменти вручну",
     )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="зберегти знайдене число у файл (наприклад, result.txt)",
+    )
     parser.epilog = (
         "Формат: кожен фрагмент має містити рівно шість цифр. У файлі "
         "фрагменти можна записати по "
@@ -483,6 +512,7 @@ def main() -> int:
         "зберігаються. Результат міститиме щонайменше шість цифр.\n\n"
         "Приклади:\n"
         "  python3 puzzle_solver.py --file source_example.txt\n"
+        "  python3 puzzle_solver.py --file source_example.txt --output result.txt\n"
         "  python3 puzzle_solver.py --manual"
     )
     args = parser.parse_args()
@@ -493,12 +523,16 @@ def main() -> int:
         print(f"\nЗчитано фрагментів: {style(str(len(fragments)), 'accent', 'bold')}")
         solver = LongestChainSolver(fragments)
         path = solver.solve()
+        chain = [fragments[index] for index in path]
+        result = chain[0] + "".join(fragment[2:] for fragment in chain[1:])
+        saved_path = (
+            save_result(result, args.output, args.file)
+            if args.output is not None
+            else None
+        )
     except (PuzzleInputError, EOFError) as error:
         print(style(f"\n✖ Помилка: {error}", "error", "bold"), file=sys.stderr)
         return 1
-
-    chain = [fragments[index] for index in path]
-    result = chain[0] + "".join(fragment[2:] for fragment in chain[1:])
 
     print("\n" + style("РЕЗУЛЬТАТ", "accent", "bold"))
     print(style("─" * 32, "accent"))
@@ -508,6 +542,8 @@ def main() -> int:
     print(fill(" → ".join(chain), width=80, subsequent_indent="   "))
     print("\nНайдовше число:")
     print(style(result, "success", "bold"))
+    if saved_path is not None:
+        print(f"\nЗбережено у файл: {style(str(saved_path), 'accent')}")
     return 0
 
 

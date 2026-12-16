@@ -26,13 +26,18 @@
 
 ### 🐍 Версія для командного рядка Python
 
+Команди Python запускай із кореневої папки проєкту — там, де лежить `puzzle_solver.py`.
+
 ```bash
 python3 puzzle_solver.py --file source_example.txt
+python3 puzzle_solver.py --file source_example.txt --output result.txt
 ```
 
-Для ручного вводу запусти `python3 puzzle_solver.py --manual`, введи фрагменти й заверши порожнім рядком. Запуск без параметрів відкриває меню вибору режиму.
+Параметр `--output result.txt` зберігає знайдене число в текстовий файл одним рядком. Файл буде створено або перезаписано. Його можна використовувати і з ручним вводом: `python3 puzzle_solver.py --manual --output result.txt`. Щоб ввести дані вручну без збереження, запусти `python3 puzzle_solver.py --manual`, введи фрагменти й заверши порожнім рядком. Запуск без параметрів відкриває меню вибору режиму.
 
 ### 🧪 Перевірки
+
+Запускай команду з кореневої папки проєкту — тієї, що містить `test_puzzle_solver.py`:
 
 ```bash
 python3 -m unittest -v
@@ -64,13 +69,18 @@ Find the longest one-row chain of six-digit fragments. Join two fragments when t
 
 ### 🐍 Python command-line version
 
+Run these commands from the repository root, the folder containing `puzzle_solver.py`.
+
 ```bash
 python3 puzzle_solver.py --file source_example.txt
+python3 puzzle_solver.py --file source_example.txt --output result.txt
 ```
 
-For manual input, run `python3 puzzle_solver.py --manual`; enter fragments and submit an empty line to finish. Running without options opens a mode menu.
+The `--output result.txt` option saves the result number to a text file on one line. The file is created or overwritten. It also works with manual input: `python3 puzzle_solver.py --manual --output result.txt`. To enter fragments manually without saving, run `python3 puzzle_solver.py --manual` and submit an empty line to finish. Running without options opens a mode menu.
 
 ### 🧪 Checks
+
+Run this command from the repository root, the folder containing `test_puzzle_solver.py`:
 
 ```bash
 python3 -m unittest -v
