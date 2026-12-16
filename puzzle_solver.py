@@ -26,10 +26,11 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from collections import deque
 from pathlib import Path
 from random import Random
-from time import perf_counter
 from textwrap import fill
+from time import perf_counter
 
 
 # Обмеження кешу захищає пам'ять на великих наборах. Якщо кеш заповниться,
@@ -186,145 +187,221 @@ def read_manually() -> list[str]:
 class LongestChainSolver:
     """Знаходить найдовший ланцюжок, у якому фрагменти не повторюються.
 
-    Кожен фрагмент розглядається як окремий елемент. Із фрагмента A до
-    фрагмента B можна перейти, якщо дві останні цифри A дорівнюють двом
-    першим цифрам B.
+    Двозначні коди стиків («00»..«99») утворюють вершини орієнтованого
+    мультиграфа, а кожен шестизначний фрагмент — окрему дугу від перших двох
+    цифр до останніх двох цифр. Тоді допустимий ланцюжок фрагментів взаємно
+    однозначно відповідає зв'язному ейлеровому шляху (підграфу, де всі дуги
+    лежать в одній компоненті зв'язності, а різниця вихідного й вхідного
+    ступенів дорівнює 0 для всіх вершин або +1 для початку і -1 для кінця).
 
-    Пошук точний: він перебирає можливі продовження, відкидаючи гілки, які
-    навіть за найкращого можливого продовження не зможуть перевершити вже
-    знайдений результат.
+    Пошук точний (Branch & Bound):
+    1. Релаксація через потік мінімальної вартості (Min-Cost Max-Flow) на
+       множині двозначних кодів знаходить найбільший за кількістю дуг
+       ступінчасто-збалансований підграф і дає точну верхню межу.
+    2. Кожна компонента зв'язності знайденого підграфа вже є коректним
+       ейлеровим шляхом і відновлюється алгоритмом Гіргольцера.
+    3. Якщо підграф розпадається на кілька компонент, алгоритм розгалужується
+       за розрізом найменшої компоненти, відсікаючи симетричні кратні дуги.
     """
 
     def __init__(self, fragments: list[str]) -> None:
         self.fragments = fragments
         self.count = len(fragments)
 
-        # Групуємо фрагменти за першими двома цифрами. Це дає змогу швидко
-        # знайти всі наступні елементи для будь-якого поточного фрагмента.
-        by_prefix: dict[str, list[int]] = {}
-        for index, fragment in enumerate(fragments):
-            by_prefix.setdefault(fragment[:2], []).append(index)
+        codes = sorted({fragment[:2] for fragment in fragments} | {fragment[-2:] for fragment in fragments})
+        code_to_id = {code: idx for idx, code in enumerate(codes)}
+        self.code_count = len(codes)
+        self.edges: list[tuple[int, int]] = [
+            (code_to_id[fragment[:2]], code_to_id[fragment[-2:]])
+            for fragment in fragments
+        ]
 
-        # Граф сумісності: вершина — це конкретний фрагмент, а дуга A → B
-        # означає, що A можна поставити перед B. Індекс самого A виключаємо:
-        # кожен фрагмент дозволено використати лише один раз.
-        self.neighbors: list[list[int]] = []
+        by_prefix: list[list[int]] = [[] for _ in range(self.code_count)]
+        for index, (u_node, _) in enumerate(self.edges):
+            by_prefix[u_node].append(index)
+
         self.out_masks: list[int] = [0] * self.count
-        self.in_masks: list[int] = [0] * self.count
+        for index, (_, v_node) in enumerate(self.edges):
+            mask = 0
+            for next_index in by_prefix[v_node]:
+                if next_index != index:
+                    mask |= 1 << next_index
+            self.out_masks[index] = mask
 
-        for index, fragment in enumerate(fragments):
-            next_indices = [
-                next_index
-                for next_index in by_prefix.get(fragment[-2:], [])
-                if next_index != index
-            ]
-            self.neighbors.append(next_indices)
-
-            for next_index in next_indices:
-                self.out_masks[index] |= 1 << next_index
-                self.in_masks[next_index] |= 1 << index
-
-        # Кешуємо вже розглянуті стани. Стан визначається набором використаних
-        # фрагментів і поточним фрагментом; порядок попередніх кроків на
-        # можливість продовження вже не впливає.
-        self.index_width = max(1, (self.count - 1).bit_length())
-        self.seen_states: set[int] = set()
-
-        self.best_path: list[int] = []
-        self.current_path: list[int] = []
+        self.all_mask = (1 << self.count) - 1
+        self.seen_states: set[tuple[int, int]] = set()
+        self.best_path: list[int] = [0] if self.count else []
         self.checked_states = 0
         self.start_time = 0.0
 
-    def _reachable_mask(self, current: int, used_mask: int) -> int:
-        """Повертає маску невикористаних фрагментів, досяжних із поточного.
-
-        Для верхньої межі можна враховувати лише ті фрагменти, до яких узагалі
-        існує шлях від поточного елемента. Уже використані фрагменти не можна
-        відвідувати повторно, тому вони не потрапляють у маску.
-        """
-        reachable = 0
-        queue = self.out_masks[current] & ~used_mask
-
-        while queue:
-            bit = queue & -queue
-            queue ^= bit
-
-            if reachable & bit:
-                continue
-
-            reachable |= bit
-            index = bit.bit_length() - 1
-
-            # Додаємо невикористаних сусідів знайденого фрагмента. Маски
-            # дозволяють обробляти багато індексів однією цілочисельною
-            # операцією замість повного перебору всіх фрагментів.
-            queue |= self.out_masks[index] & ~used_mask & ~reachable
-
-        return reachable
-
-    def _upper_bound(self, current: int, reachable: int) -> int:
-        """Оцінює найбільшу кількість фрагментів, яку ще можна додати.
-
-        Кожен перехід додає рівно один новий фрагмент. Із поточного фрагмента
-        можна зробити не більш ніж один перший перехід. Кожен наступний
-        використаний фрагмент, крім останнього, потребує і вхідного, і
-        вихідного переходу. Сума мінімумів доступних входів і виходів дає
-        безпечну верхню межу: вона може бути завеликою, але не відсікає
-        можливий кращий ланцюжок.
-        """
-        reachable_count = reachable.bit_count()
-        if not reachable_count:
-            return 0
-
-        # Поточний фрагмент може почати продовження не більш ніж одним ребром.
-        bound = int(bool(self.out_masks[current] & reachable))
-        possible_predecessors = reachable | (1 << current)
-
-        remaining = reachable
-        while remaining:
-            bit = remaining & -remaining
-            remaining ^= bit
-            index = bit.bit_length() - 1
-
-            possible_out = (self.out_masks[index] & reachable).bit_count()
-            possible_in = (
-                self.in_masks[index] & possible_predecessors
-            ).bit_count()
-            bound += min(possible_out, possible_in)
-
-        return min(bound, reachable_count)
-
-    def _state_key(self, used_mask: int, current: int) -> int:
-        """Кодує маску фрагментів і поточний індекс одним цілим числом."""
-        return (used_mask << self.index_width) | current
-
-    def _remember_state(self, key: int) -> None:
+    def _remember_state(self, key: tuple[int, int]) -> None:
         """Додає стан до кешу, доки він не досяг встановленого ліміту."""
         if len(self.seen_states) < CACHE_LIMIT:
             self.seen_states.add(key)
 
-    def _search(self, current: int, used_mask: int) -> None:
-        """Рекурсивно перебирає продовження від поточного фрагмента."""
+    def _extract_eulerian_trail(self, edge_ids: list[int]) -> list[int]:
+        """Відновлює порядок фрагментів ейлерового шляху алгоритмом Гіргольцера."""
+        adjacency: dict[int, list[tuple[int, int]]] = {}
+        in_degree: dict[int, int] = {}
+        out_degree: dict[int, int] = {}
+
+        for edge_id in edge_ids:
+            u_node, v_node = self.edges[edge_id]
+            adjacency.setdefault(u_node, []).append((v_node, edge_id))
+            out_degree[u_node] = out_degree.get(u_node, 0) + 1
+            in_degree[v_node] = in_degree.get(v_node, 0) + 1
+
+        start_node = self.edges[edge_ids[0]][0]
+        for node, out_count in out_degree.items():
+            if out_count - in_degree.get(node, 0) == 1:
+                start_node = node
+                break
+
+        stack: list[tuple[int, int]] = [(start_node, -1)]
+        trail: list[int] = []
+        while stack:
+            u_node, incoming_edge = stack[-1]
+            outgoing = adjacency.get(u_node)
+            if outgoing:
+                v_node, next_edge = outgoing.pop()
+                stack.append((v_node, next_edge))
+            else:
+                stack.pop()
+                if incoming_edge != -1:
+                    trail.append(incoming_edge)
+
+        trail.reverse()
+        return trail
+
+    def _solve_relaxation(self, forced_in: int, forced_out: int) -> tuple[int, list[int]]:
+        """Знаходить найбільший підграф зі збалансованими ступенями вершин."""
+        code_count = self.code_count
+        total_nodes = code_count + 4
+        virt_in = code_count
+        virt_out = code_count + 1
+        source = code_count + 2
+        sink = code_count + 3
+
+        adj: list[list[list[int]]] = [[] for _ in range(total_nodes)]
+
+        def add_flow_edge(u_node: int, v_node: int, capacity: int, cost: int, edge_id: int = -1) -> None:
+            adj[u_node].append([v_node, capacity, cost, len(adj[v_node]), edge_id])
+            adj[v_node].append([u_node, 0, -cost, len(adj[u_node]) - 1, -1])
+
+        balance = [0] * total_nodes
+        saturated = 0
+        for edge_id, (u_node, v_node) in enumerate(self.edges):
+            bit = 1 << edge_id
+            if forced_out & bit:
+                continue
+            saturated += 1
+            balance[v_node] += 1
+            balance[u_node] -= 1
+            if not (forced_in & bit):
+                add_flow_edge(v_node, u_node, 1, 1, edge_id)
+
+        for node in range(code_count):
+            add_flow_edge(node, virt_in, 1, 0)
+            add_flow_edge(virt_out, node, 1, 0)
+        add_flow_edge(virt_in, virt_out, 1, 0)
+
+        total_supply = 0
+        for node in range(code_count):
+            if balance[node] > 0:
+                add_flow_edge(source, node, balance[node], 0)
+                total_supply += balance[node]
+            elif balance[node] < 0:
+                add_flow_edge(node, sink, -balance[node], 0)
+
+        infinity = 10**9
+        flow = 0
+        removed_cost = 0
+        while True:
+            dist = [infinity] * total_nodes
+            parent_node = [-1] * total_nodes
+            parent_edge = [-1] * total_nodes
+            dist[source] = 0
+            in_queue = [False] * total_nodes
+            queue = deque([source])
+
+            while queue:
+                u_node = queue.popleft()
+                in_queue[u_node] = False
+                for edge_pos, (v_node, capacity, cost, _, _) in enumerate(adj[u_node]):
+                    if capacity > 0 and dist[u_node] + cost < dist[v_node]:
+                        dist[v_node] = dist[u_node] + cost
+                        parent_node[v_node] = u_node
+                        parent_edge[v_node] = edge_pos
+                        if not in_queue[v_node]:
+                            in_queue[v_node] = True
+                            queue.append(v_node)
+
+            if dist[sink] == infinity:
+                break
+
+            pushed = infinity
+            cursor = sink
+            while cursor != source:
+                u_node = parent_node[cursor]
+                edge_pos = parent_edge[cursor]
+                if adj[u_node][edge_pos][1] < pushed:
+                    pushed = adj[u_node][edge_pos][1]
+                cursor = u_node
+
+            cursor = sink
+            while cursor != source:
+                u_node = parent_node[cursor]
+                edge_pos = parent_edge[cursor]
+                v_node, _, cost, rev_pos, _ = adj[u_node][edge_pos]
+                adj[u_node][edge_pos][1] -= pushed
+                adj[v_node][rev_pos][1] += pushed
+                removed_cost += pushed * cost
+                cursor = u_node
+
+            flow += pushed
+
+        if flow < total_supply:
+            return -1, []
+
+        kept_edges: list[int] = []
+        remaining_forced = forced_in
+        while remaining_forced:
+            bit = remaining_forced & -remaining_forced
+            remaining_forced ^= bit
+            kept_edges.append(bit.bit_length() - 1)
+
+        for node in range(code_count):
+            for _, capacity, _, _, edge_id in adj[node]:
+                if edge_id != -1 and capacity == 1:
+                    kept_edges.append(edge_id)
+
+        return saturated - removed_cost, kept_edges
+
+    def _record_candidate(self, candidate_path: list[int], announce: bool = True) -> None:
+        """Оновлює найкращий знайдений ланцюжок."""
+        if len(candidate_path) > len(self.best_path):
+            self.best_path = candidate_path
+            if announce:
+                print(
+                    style(
+                        f"  ✓ Новий рекорд: {len(self.best_path)} фрагментів",
+                        "success",
+                    ),
+                    flush=True,
+                )
+
+    def _branch_and_bound(self, forced_in: int, forced_out: int) -> None:
+        """Рекурсивно усуває незв'язні компоненти релаксації."""
+        key = (forced_in, forced_out)
+        if key in self.seen_states:
+            return
+
         self.checked_states += 1
-
-        # Оновлюємо найкращу знайдену відповідь одразу, щоб не втратити її,
-        # навіть якщо поточну гілку нижче буде відсічено верхньою межею.
-        if len(self.current_path) > len(self.best_path):
-            self.best_path = self.current_path.copy()
-            print(
-                style(
-                    f"  ✓ Новий рекорд: {len(self.best_path)} фрагментів",
-                    "success",
-                ),
-                flush=True,
-            )
-
-        # Періодично друкуємо стан пошуку, щоб було видно, що програма працює.
-        if self.checked_states % 500_000 == 0:
+        if self.checked_states % 1_000 == 0:
             elapsed = perf_counter() - self.start_time
             print(
                 style(
-                    f"  · Перевірено {self.checked_states:,} станів"
+                    f"  · Перевірено {self.checked_states:,} підзадач"
                     f"  |  рекорд: {len(self.best_path)} фрагментів"
                     f"  |  {elapsed:.1f} с",
                     "muted",
@@ -332,58 +409,88 @@ class LongestChainSolver:
                 flush=True,
             )
 
-        key = self._state_key(used_mask, current)
-        if key in self.seen_states:
-            return
-
-        reachable = self._reachable_mask(current, used_mask)
-        reachable_count = reachable.bit_count()
-
-        # Навіть якщо використати кожен досяжний фрагмент, гілка не перевершить
-        # відповідь. Це просте й дуже дешеве відсікання.
-        if len(self.current_path) + reachable_count <= len(self.best_path):
+        upper_bound, kept_edges = self._solve_relaxation(forced_in, forced_out)
+        if upper_bound <= len(self.best_path):
             self._remember_state(key)
             return
 
-        # Точніша межа враховує, що для продовження потрібні стикування і до,
-        # і після використаних фрагментів.
-        if len(self.current_path) + self._upper_bound(current, reachable) <= len(
-            self.best_path
-        ):
+        parent: dict[int, int] = {}
+
+        def find(node: int) -> int:
+            while parent[node] != node:
+                parent[node] = parent[parent[node]]
+                node = parent[node]
+            return node
+
+        for edge_id in kept_edges:
+            u_node, v_node = self.edges[edge_id]
+            parent.setdefault(u_node, u_node)
+            parent.setdefault(v_node, v_node)
+            root_u, root_v = find(u_node), find(v_node)
+            if root_u != root_v:
+                parent[root_u] = root_v
+
+        components: dict[int, list[int]] = {}
+        component_vertices: dict[int, set[int]] = {}
+        for edge_id in kept_edges:
+            u_node, v_node = self.edges[edge_id]
+            root = find(u_node)
+            components.setdefault(root, []).append(edge_id)
+            vertices = component_vertices.setdefault(root, set())
+            vertices.add(u_node)
+            vertices.add(v_node)
+
+        for comp_edges in components.values():
+            if len(comp_edges) > len(self.best_path):
+                self._record_candidate(self._extract_eulerian_trail(comp_edges))
+
+        if len(components) <= 1 or upper_bound <= len(self.best_path):
             self._remember_state(key)
             return
 
         self._remember_state(key)
 
-        # Спершу розглядаємо фрагменти з більшою кількістю доступних
-        # продовжень. Це швидше знаходить довгі ланцюжки, а отже дає змогу
-        # сильніше відсікати гілки. На остаточну точність порядок не впливає.
-        candidates: list[tuple[int, int]] = []
-        candidate_mask = self.out_masks[current] & reachable
-        while candidate_mask:
-            bit = candidate_mask & -candidate_mask
-            candidate_mask ^= bit
-            index = bit.bit_length() - 1
-            available_out = (self.out_masks[index] & reachable).bit_count()
-            candidates.append((available_out, index))
+        smallest_root = min(components, key=lambda root: len(components[root]))
+        sub_vertices = component_vertices[smallest_root]
 
-        candidates.sort(reverse=True)
+        inside_mask = 0
+        touching_mask = 0
+        cut_groups: dict[tuple[int, int], list[int]] = {}
+        for edge_id, (u_node, v_node) in enumerate(self.edges):
+            bit = 1 << edge_id
+            if forced_out & bit:
+                continue
+            u_in = u_node in sub_vertices
+            v_in = v_node in sub_vertices
+            if u_in and v_in:
+                inside_mask |= bit
+                touching_mask |= bit
+            elif u_in or v_in:
+                touching_mask |= bit
+                cut_groups.setdefault((u_node, v_node), []).append(edge_id)
 
-        for _, next_index in candidates:
-            bit = 1 << next_index
-            self.current_path.append(next_index)
-            self._search(next_index, used_mask | bit)
-            self.current_path.pop()
+        excluded_cuts = 0
+        for group in cut_groups.values():
+            first_bit = 1 << group[0]
+            self._branch_and_bound(forced_in | first_bit, forced_out | excluded_cuts)
+            for edge_id in group:
+                excluded_cuts |= 1 << edge_id
+
+        if not (forced_in & touching_mask):
+            self._branch_and_bound(forced_in, forced_out | touching_mask)
+
+        outside_mask = self.all_mask & ~inside_mask
+        if not (forced_in & outside_mask):
+            if (inside_mask & ~forced_out).bit_count() > len(self.best_path):
+                self._branch_and_bound(forced_in, forced_out | outside_mask)
 
     def _seed_lower_bound(self) -> None:
-        """Жадібними спробами знаходить початкову нижню межу.
+        """Швидкими жадібними спробами знаходить початкову нижню межу."""
+        if self.count <= 1:
+            return
 
-        Ці спроби не визначають остаточну відповідь. Вони лише знаходять
-        кілька довгих ланцюжків перед точним пошуком, щоб той міг раніше
-        відкидати безперспективні гілки.
-        """
         generator = Random(2026)
-        attempts = max(2_000, self.count * 100)
+        attempts = min(400, max(64, self.count * 2))
         starts = list(range(self.count))
         starts.extend(generator.randrange(self.count) for _ in range(attempts))
 
@@ -402,52 +509,40 @@ class LongestChainSolver:
                     bit = candidate_mask & -candidate_mask
                     candidate_mask ^= bit
                     index = bit.bit_length() - 1
-                    available_out = (
-                        self.out_masks[index] & ~used_mask
-                    ).bit_count()
+                    available_out = (self.out_masks[index] & ~used_mask).bit_count()
                     candidates.append((available_out, index))
 
                 candidates.sort(reverse=True)
-                # Випадково обираємо серед кількох найкращих локальних ходів,
-                # щоб спроби не повторювали один і той самий шлях.
                 best_candidates = candidates[: min(3, len(candidates))]
                 _, next_index = generator.choice(best_candidates)
                 path.append(next_index)
                 used_mask |= 1 << next_index
                 current = next_index
 
-            if len(path) > len(self.best_path):
-                self.best_path = path
+            self._record_candidate(path, announce=False)
 
     def solve(self) -> list[int]:
         """Повертає індекси фрагментів у найдовшому знайденому ланцюжку."""
+        if not self.count:
+            return []
+
         self._seed_lower_bound()
         print(
             style("\nПОШУК", "accent", "bold")
             + f"  Початкова довжина — {len(self.best_path)} фрагментів.\n"
-            + style("  Перебираю сумісні з’єднання та відсікаю тупикові гілки…", "muted"),
+            + style("  Оптимізую ейлерів підграф стикувань і перевіряю зв’язність…", "muted"),
             flush=True,
         )
 
         self.start_time = perf_counter()
         sys.setrecursionlimit(max(sys.getrecursionlimit(), self.count * 3 + 100))
-
-        # Стартуємо з усіх фрагментів. Сортування допомагає раніше дослідити
-        # вершини з більшою кількістю можливих продовжень.
-        start_order = sorted(
-            range(self.count),
-            key=lambda index: (len(self.neighbors[index]), index),
-            reverse=True,
-        )
-
-        for start in start_order:
-            self.current_path = [start]
-            self._search(start, 1 << start)
+        self._branch_and_bound(0, 0)
 
         duration = perf_counter() - self.start_time
+        duration_text = f"{duration:.2f} с" if duration < 1 else f"{duration:.1f} с"
         print(
             style("  ✓ Пошук завершено", "success", "bold")
-            + f" — {self.checked_states:,} станів за {duration:.1f} с.",
+            + f" — {self.checked_states:,} підзадач за {duration_text}.",
             flush=True,
         )
         return self.best_path

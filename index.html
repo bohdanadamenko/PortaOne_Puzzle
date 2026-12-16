@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f6f7f2">
   <meta name="description" content="Простий візуальний розв’язувач цифрового пазла PortaOne.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="logo.svg">
   <title>Цифровий пазл — PortaOne</title>
   <style>
     :root {
@@ -22,6 +23,9 @@
       --orange-soft: #fff0e8;
       --blue: #477b9a;
       --blue-soft: #edf4f8;
+      --teal: #1d7468;
+      --teal-soft: #e6f6f3;
+      --teal-line: #bde3dc;
       --danger: #a83232;
       --danger-soft: #fff0ef;
       --shadow: 0 16px 48px rgba(24, 52, 65, .08);
@@ -101,14 +105,14 @@
     .error-message { margin: 17px 0 0; padding: 12px 15px; border: 1px solid #f1c0bb; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-weight: 650; }
     [hidden] { display: none !important; }
 
-    .progress-card { display: flex; gap: 13px; align-items: center; margin-top: 22px; padding: 15px 17px; border: 1px solid #efd4b8; border-radius: 15px; background: #fff8f1; }
+    .progress-card { display: flex; gap: 13px; align-items: center; margin-top: 22px; padding: 15px 17px; border: 1px solid #efd4b8; border-radius: 15px; background: #fff8f1; scroll-margin-top: 20px; }
     .spinner { width: 22px; height: 22px; flex: 0 0 22px; border: 3px solid #f4dfca; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
     .progress-text { min-width: 0; }
     .progress-text strong { display: block; font-size: .9rem; }
     .progress-text span { display: block; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .results { margin-top: 34px; padding-top: 32px; border-top: 1px solid var(--line); }
+    .results { margin-top: 34px; padding-top: 32px; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
     .result-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
     .result-head h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; }
     .result-head p { margin: 5px 0 0; color: var(--muted); }
@@ -138,8 +142,8 @@
     .digit-prefix { color: var(--blue); }
     .digit-middle { color: var(--ink); }
     .digit-suffix { color: var(--orange); }
-    .join-chip { min-width: 88px; padding: 5px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); font-size: .72rem; font-weight: 850; text-align: center; white-space: nowrap; }
-    .join-chip.is-end { background: var(--orange-soft); color: #a9471e; }
+    .join-chip { min-width: 88px; padding: 5px 8px; border: 1px solid var(--teal-line); border-radius: 9px; background: var(--teal-soft); color: var(--teal); font-size: .72rem; font-weight: 850; text-align: center; white-space: nowrap; }
+    .join-chip.is-end { border-color: transparent; background: var(--orange-soft); color: #a9471e; }
 
     .how-section { display: grid; grid-template-columns: .7fr 1.3fr; gap: 32px; align-items: start; margin: 0 0 70px; }
     .how-section h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.04em; }

@@ -4,8 +4,6 @@
 // сторінку. Worker створюється з цього тексту лише після натискання кнопки.
 const workerSource = `
   // Кеш має обмежений розмір, щоб пошук не займав надто багато пам'яті.
-  // Після заповнення кешу нові стани просто не зберігаються; точність пошуку
-  // залишається незмінною, але повторних обчислень може стати більше.
   const CACHE_LIMIT = 500000;
 
   // Головний потік передає сюди список фрагментів. Результат або помилку
@@ -19,8 +17,6 @@ const workerSource = `
     }
   };
 
-  // Підраховує встановлені біти в BigInt-масці. Кожен встановлений біт
-  // відповідає одному фрагменту.
   function bitCount(value) {
     let count = 0;
     while (value) {
@@ -30,65 +26,82 @@ const workerSource = `
     return count;
   }
 
-  // Створює граф стикувань і виконує точний пошук найдовшого простого шляху.
-  // Вершина графа — конкретний фрагмент; дуга A → B означає, що останні дві
-  // цифри A збігаються з першими двома цифрами B.
+  // Точний пошук найдовшого ланцюжка через ейлерів підграф стикувань:
+  // вершини графа — двозначні коди («00»..«99»), дуги — самі фрагменти.
+  // Релаксація Min-Cost Max-Flow знаходить найбільший ступінчасто-збалансований
+  // підграф, алгоритм Гіргольцера збирає з компонент готові ланцюжки, а
+  // розгалуження за розрізом усуває незв'язні цикли.
   function solve(fragments) {
     const count = fragments.length;
-    // У масці використаних елементів індекс кожного фрагмента — окремий біт.
+    if (!count) {
+      return { states: 0, elapsed: 0, bestPath: [] };
+    }
+
+    const countBig = BigInt(count);
     const bits = fragments.map((_, index) => 1n << BigInt(index));
-    const bitToIndex = new Map(bits.map((bit, index) => [bit, index]));
-    const byPrefix = new Map();
-    fragments.forEach((fragment, index) => {
-      const prefix = fragment.slice(0, 2);
-      if (!byPrefix.has(prefix)) byPrefix.set(prefix, []);
-      byPrefix.get(prefix).push(index);
-    });
+    const allMask = (1n << countBig) - 1n;
 
-    // Списки сусідів потрібні для перебору переходів, а маски входів і виходів
-    // прискорюють перевірки досяжності та оцінку верхньої межі.
+    const codeSet = new Set();
+    for (const fragment of fragments) {
+      codeSet.add(fragment.slice(0, 2));
+      codeSet.add(fragment.slice(-2));
+    }
+    const codes = Array.from(codeSet).sort();
+    const codeToId = new Map(codes.map((code, idx) => [code, idx]));
+    const codeCount = codes.length;
+
+    const edgeU = new Int32Array(count);
+    const edgeV = new Int32Array(count);
+    const byPrefix = Array.from({ length: codeCount }, () => []);
+    for (let index = 0; index < count; index += 1) {
+      const u = codeToId.get(fragments[index].slice(0, 2));
+      const v = codeToId.get(fragments[index].slice(-2));
+      edgeU[index] = u;
+      edgeV[index] = v;
+      byPrefix[u].push(index);
+    }
+
     const neighbors = Array.from({ length: count }, () => []);
-    const predecessors = Array.from({ length: count }, () => []);
-    const outMasks = Array(count).fill(0n);
-    const inMasks = Array(count).fill(0n);
-    fragments.forEach((fragment, index) => {
-      const possibleNext = byPrefix.get(fragment.slice(-2)) || [];
-      for (const next of possibleNext) {
-        if (next === index) continue;
-        neighbors[index].push(next);
-        predecessors[next].push(index);
-        outMasks[index] |= bits[next];
-        inMasks[next] |= bits[index];
+    for (let index = 0; index < count; index += 1) {
+      const possibleNext = byPrefix[edgeV[index]];
+      for (let i = 0; i < possibleNext.length; i += 1) {
+        const next = possibleNext[i];
+        if (next !== index) neighbors[index].push(next);
       }
-    });
+    }
 
-    // bestPath — найкращий знайдений ланцюжок, currentPath — поточна гілка DFS.
-    let bestPath = [];
-    let currentPath = [];
+    let bestPath = [0];
     let checkedStates = 0;
     const seenStates = new Set();
-    const indexWidth = BigInt(Math.max(1, (count - 1).toString(2).length));
     const startedAt = Date.now();
+
     let seed = 2026;
     const randomIndex = (limit) => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed % limit;
     };
 
-    // Швидкі жадібні спроби знаходять початкову нижню межу. Вони не визначають
-    // остаточну відповідь, але допомагають раніше відкидати слабкі гілки.
+    // Швидкі жадібні спроби дають початкову нижню межу до запуску релаксації.
     function greedyPath(start) {
       const path = [start];
       let used = bits[start];
       let current = start;
 
       while (true) {
-        const candidates = neighbors[current].filter((next) => (used & bits[next]) === 0n);
-        if (!candidates.length) break;
-        const ranked = candidates.map((next) => ({
-          index: next,
-          options: neighbors[next].filter((candidate) => (used & bits[candidate]) === 0n).length,
-        })).sort((a, b) => b.options - a.options || a.index - b.index);
+        const adj = neighbors[current];
+        const ranked = [];
+        for (let i = 0; i < adj.length; i += 1) {
+          const next = adj[i];
+          if ((used & bits[next]) !== 0n) continue;
+          const nextAdj = neighbors[next];
+          let options = 0;
+          for (let j = 0; j < nextAdj.length; j += 1) {
+            if ((used & bits[nextAdj[j]]) === 0n) options += 1;
+          }
+          ranked.push({ index: next, options });
+        }
+        if (!ranked.length) break;
+        ranked.sort((a, b) => b.options - a.options || a.index - b.index);
         const choice = ranked[randomIndex(Math.min(3, ranked.length))].index;
         path.push(choice);
         used |= bits[choice];
@@ -97,7 +110,7 @@ const workerSource = `
       return path;
     }
 
-    const attempts = Math.max(2000, count * 100);
+    const attempts = Math.min(400, Math.max(64, count * 2));
     for (let start = 0; start < count; start += 1) {
       const candidate = greedyPath(start);
       if (candidate.length > bestPath.length) bestPath = candidate;
@@ -106,7 +119,7 @@ const workerSource = `
       const candidate = greedyPath(randomIndex(count));
       if (candidate.length > bestPath.length) bestPath = candidate;
     }
-    // Показуємо початковий варіант, поки точний пошук продовжується.
+
     self.postMessage({
       type: "progress",
       states: checkedStates,
@@ -115,58 +128,183 @@ const workerSource = `
       initial: true,
     });
 
-    // Повертає всі невикористані фрагменти, до яких ще можна дістатися
-    // з поточного. Недосяжні фрагменти точно не ввійдуть у це продовження.
-    function reachableMask(current, used) {
-      let reachable = 0n;
-      let queue = outMasks[current] & ~used;
-      while (queue) {
-        const bit = queue & -queue;
-        queue ^= bit;
-        if ((reachable & bit) !== 0n) continue;
-        reachable |= bit;
-        const index = bitToIndex.get(bit);
-        queue |= outMasks[index] & ~used & ~reachable;
+    function extractEulerianTrail(edgeIds) {
+      const adjacency = new Map();
+      const inDegree = new Map();
+      const outDegree = new Map();
+
+      for (let i = 0; i < edgeIds.length; i += 1) {
+        const edgeId = edgeIds[i];
+        const u = edgeU[edgeId];
+        const v = edgeV[edgeId];
+        let list = adjacency.get(u);
+        if (!list) {
+          list = [];
+          adjacency.set(u, list);
+        }
+        list.push([v, edgeId]);
+        outDegree.set(u, (outDegree.get(u) || 0) + 1);
+        inDegree.set(v, (inDegree.get(v) || 0) + 1);
       }
-      return reachable;
+
+      let startNode = edgeU[edgeIds[0]];
+      for (const [node, outCount] of outDegree.entries()) {
+        if (outCount - (inDegree.get(node) || 0) === 1) {
+          startNode = node;
+          break;
+        }
+      }
+
+      const stack = [[startNode, -1]];
+      const trail = [];
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        const outgoing = adjacency.get(top[0]);
+        if (outgoing && outgoing.length) {
+          const next = outgoing.pop();
+          stack.push(next);
+        } else {
+          stack.pop();
+          if (top[1] !== -1) trail.push(top[1]);
+        }
+      }
+      trail.reverse();
+      return trail;
     }
 
-    // Безпечна верхня межа для кількості фрагментів у продовженні.
-    // Із поточного фрагмента можна зробити один перший перехід. Кожен інший
-    // фрагмент, крім останнього, потребує і доступного входу, і доступного
-    // виходу. Межа може бути завищеною, але ніколи не відсікає можливий максимум.
-    function upperBound(current, reachable) {
-      const reachableCount = bitCount(reachable);
-      if (!reachableCount) return 0;
-      let bound = (outMasks[current] & reachable) !== 0n ? 1 : 0;
-      const possiblePredecessors = reachable | bits[current];
-      for (let index = 0; index < count; index += 1) {
-        if ((reachable & bits[index]) === 0n) continue;
-        let possibleOut = 0;
-        let possibleIn = 0;
-        for (const next of neighbors[index]) {
-          if ((reachable & bits[next]) !== 0n) possibleOut += 1;
-        }
-        for (const previous of predecessors[index]) {
-          if ((possiblePredecessors & bits[previous]) !== 0n) possibleIn += 1;
-        }
-        bound += Math.min(possibleOut, possibleIn);
+    function solveRelaxation(forcedIn, forcedOut) {
+      const totalNodes = codeCount + 4;
+      const virtIn = codeCount;
+      const virtOut = codeCount + 1;
+      const source = codeCount + 2;
+      const sink = codeCount + 3;
+
+      const adj = Array.from({ length: totalNodes }, () => []);
+      function addFlowEdge(u, v, cap, cost, edgeId) {
+        const fwdIdx = adj[u].length;
+        const revIdx = adj[v].length;
+        adj[u].push({ to: v, cap, cost, rev: revIdx, edgeId });
+        adj[v].push({ to: u, cap: 0, cost: -cost, rev: fwdIdx, edgeId: -1 });
       }
-      return Math.min(bound, reachableCount);
+
+      const balance = new Int32Array(totalNodes);
+      let saturated = 0;
+      for (let edgeId = 0; edgeId < count; edgeId += 1) {
+        const bit = bits[edgeId];
+        if ((forcedOut & bit) !== 0n) continue;
+        saturated += 1;
+        const u = edgeU[edgeId];
+        const v = edgeV[edgeId];
+        balance[v] += 1;
+        balance[u] -= 1;
+        if ((forcedIn & bit) === 0n) {
+          addFlowEdge(v, u, 1, 1, edgeId);
+        }
+      }
+
+      for (let node = 0; node < codeCount; node += 1) {
+        addFlowEdge(node, virtIn, 1, 0, -1);
+        addFlowEdge(virtOut, node, 1, 0, -1);
+      }
+      addFlowEdge(virtIn, virtOut, 1, 0, -1);
+
+      let totalSupply = 0;
+      for (let node = 0; node < codeCount; node += 1) {
+        if (balance[node] > 0) {
+          addFlowEdge(source, node, balance[node], 0, -1);
+          totalSupply += balance[node];
+        } else if (balance[node] < 0) {
+          addFlowEdge(node, sink, -balance[node], 0, -1);
+        }
+      }
+
+      const INF = 1000000000;
+      const dist = new Int32Array(totalNodes);
+      const parentNode = new Int32Array(totalNodes);
+      const parentEdge = new Int32Array(totalNodes);
+      const inQueue = new Uint8Array(totalNodes);
+      let flow = 0;
+      let removedCost = 0;
+
+      while (true) {
+        dist.fill(INF);
+        parentNode.fill(-1);
+        parentEdge.fill(-1);
+        inQueue.fill(0);
+        dist[source] = 0;
+        const queue = [source];
+        let head = 0;
+
+        while (head < queue.length) {
+          const u = queue[head];
+          head += 1;
+          inQueue[u] = 0;
+          const edgesFromU = adj[u];
+          for (let ei = 0; ei < edgesFromU.length; ei += 1) {
+            const edge = edgesFromU[ei];
+            if (edge.cap > 0 && dist[u] + edge.cost < dist[edge.to]) {
+              dist[edge.to] = dist[u] + edge.cost;
+              parentNode[edge.to] = u;
+              parentEdge[edge.to] = ei;
+              if (!inQueue[edge.to]) {
+                inQueue[edge.to] = 1;
+                queue.push(edge.to);
+              }
+            }
+          }
+        }
+
+        if (dist[sink] === INF) break;
+
+        let pushed = INF;
+        let cursor = sink;
+        while (cursor !== source) {
+          const u = parentNode[cursor];
+          const ei = parentEdge[cursor];
+          if (adj[u][ei].cap < pushed) pushed = adj[u][ei].cap;
+          cursor = u;
+        }
+
+        cursor = sink;
+        while (cursor !== source) {
+          const u = parentNode[cursor];
+          const ei = parentEdge[cursor];
+          const edge = adj[u][ei];
+          edge.cap -= pushed;
+          adj[edge.to][edge.rev].cap += pushed;
+          removedCost += pushed * edge.cost;
+          cursor = u;
+        }
+        flow += pushed;
+      }
+
+      if (flow < totalSupply) {
+        return { upperBound: -1, keptEdges: [] };
+      }
+
+      const keptEdges = [];
+      for (let edgeId = 0; edgeId < count; edgeId += 1) {
+        if ((forcedIn & bits[edgeId]) !== 0n) keptEdges.push(edgeId);
+      }
+      for (let node = 0; node < codeCount; node += 1) {
+        const list = adj[node];
+        for (let i = 0; i < list.length; i += 1) {
+          if (list[i].edgeId !== -1 && list[i].cap === 1) {
+            keptEdges.push(list[i].edgeId);
+          }
+        }
+      }
+
+      return { upperBound: saturated - removedCost, keptEdges };
     }
 
-    // Запам'ятовуємо стан як маску вже використаних фрагментів і поточну
-    // вершину. Якщо такий стан повторюється, можливі продовження ті самі.
     function remember(key) {
       if (seenStates.size < CACHE_LIMIT) seenStates.add(key);
     }
 
-    // Пошук у глибину: спробувати кожен дозволений наступний фрагмент,
-    // повернутися назад і продовжити з іншого варіанта.
-    function search(current, used) {
-      checkedStates += 1;
-      if (currentPath.length > bestPath.length) {
-        bestPath = currentPath.slice();
+    function recordCandidate(candidatePath) {
+      if (candidatePath.length > bestPath.length) {
+        bestPath = candidatePath;
         self.postMessage({
           type: "progress",
           states: checkedStates,
@@ -174,55 +312,137 @@ const workerSource = `
           bestPath: bestPath.map((index) => fragments[index]),
         });
       }
-      if (checkedStates % 100000 === 0) {
-        self.postMessage({
-          type: "progress",
-          states: checkedStates,
-          elapsed: Date.now() - startedAt,
-          bestPath: bestPath.map((index) => fragments[index]),
-        });
-      }
+    }
 
-      const key = (used << indexWidth) | BigInt(current);
+    function branchAndBound(forcedIn, forcedOut) {
+      const key = (forcedIn << countBig) | forcedOut;
       if (seenStates.has(key)) return;
 
-      const reachable = reachableMask(current, used);
-      const reachableCount = bitCount(reachable);
-      // Якщо навіть усі досяжні фрагменти не дадуть довшого ланцюжка,
-      // цю гілку можна безпечно завершити.
-      if (currentPath.length + reachableCount <= bestPath.length) {
+      checkedStates += 1;
+      if (checkedStates % 250 === 0) {
+        self.postMessage({
+          type: "progress",
+          states: checkedStates,
+          elapsed: Date.now() - startedAt,
+          bestPath: bestPath.map((index) => fragments[index]),
+        });
+      }
+
+      const { upperBound, keptEdges } = solveRelaxation(forcedIn, forcedOut);
+      if (upperBound <= bestPath.length) {
         remember(key);
         return;
       }
-      if (currentPath.length + upperBound(current, reachable) <= bestPath.length) {
+
+      const parent = new Int32Array(codeCount).fill(-1);
+      function find(node) {
+        let cur = node;
+        while (parent[cur] !== cur) {
+          parent[cur] = parent[parent[cur]];
+          cur = parent[cur];
+        }
+        return cur;
+      }
+
+      for (let i = 0; i < keptEdges.length; i += 1) {
+        const edgeId = keptEdges[i];
+        const u = edgeU[edgeId];
+        const v = edgeV[edgeId];
+        if (parent[u] === -1) parent[u] = u;
+        if (parent[v] === -1) parent[v] = v;
+        const ru = find(u);
+        const rv = find(v);
+        if (ru !== rv) parent[ru] = rv;
+      }
+
+      const components = new Map();
+      const componentVertices = new Map();
+      for (let i = 0; i < keptEdges.length; i += 1) {
+        const edgeId = keptEdges[i];
+        const u = edgeU[edgeId];
+        const v = edgeV[edgeId];
+        const root = find(u);
+        let compEdges = components.get(root);
+        if (!compEdges) {
+          compEdges = [];
+          components.set(root, compEdges);
+          componentVertices.set(root, new Set());
+        }
+        compEdges.push(edgeId);
+        const verts = componentVertices.get(root);
+        verts.add(u);
+        verts.add(v);
+      }
+
+      for (const compEdges of components.values()) {
+        if (compEdges.length > bestPath.length) {
+          recordCandidate(extractEulerianTrail(compEdges));
+        }
+      }
+
+      if (components.size <= 1 || upperBound <= bestPath.length) {
         remember(key);
         return;
       }
 
       remember(key);
-      // Спершу пробуємо варіанти з більшою кількістю продовжень: так довгі
-      // ланцюжки частіше знаходяться раніше, а межі стають кориснішими.
-      const candidates = neighbors[current]
-        .filter((next) => (reachable & bits[next]) !== 0n)
-        .map((next) => ({
-          index: next,
-          options: neighbors[next].filter((candidate) => (reachable & bits[candidate]) !== 0n).length,
-        }))
-        .sort((a, b) => b.options - a.options || a.index - b.index);
 
-      for (const candidate of candidates) {
-        currentPath.push(candidate.index);
-        search(candidate.index, used | bits[candidate.index]);
-        currentPath.pop();
+      let smallestRoot = -1;
+      let smallestSize = count + 1;
+      for (const [root, compEdges] of components.entries()) {
+        if (compEdges.length < smallestSize) {
+          smallestSize = compEdges.length;
+          smallestRoot = root;
+        }
+      }
+      const subVertices = componentVertices.get(smallestRoot);
+
+      let insideMask = 0n;
+      let touchingMask = 0n;
+      const cutGroups = new Map();
+      for (let edgeId = 0; edgeId < count; edgeId += 1) {
+        const bit = bits[edgeId];
+        if ((forcedOut & bit) !== 0n) continue;
+        const u = edgeU[edgeId];
+        const v = edgeV[edgeId];
+        const uIn = subVertices.has(u);
+        const vIn = subVertices.has(v);
+        if (uIn && vIn) {
+          insideMask |= bit;
+          touchingMask |= bit;
+        } else if (uIn || vIn) {
+          touchingMask |= bit;
+          const pairKey = u * codeCount + v;
+          let group = cutGroups.get(pairKey);
+          if (!group) {
+            group = [];
+            cutGroups.set(pairKey, group);
+          }
+          group.push(edgeId);
+        }
+      }
+
+      let excludedCuts = 0n;
+      for (const group of cutGroups.values()) {
+        branchAndBound(forcedIn | bits[group[0]], forcedOut | excludedCuts);
+        for (let i = 0; i < group.length; i += 1) {
+          excludedCuts |= bits[group[i]];
+        }
+      }
+
+      if ((forcedIn & touchingMask) === 0n) {
+        branchAndBound(forcedIn, forcedOut | touchingMask);
+      }
+
+      const outsideMask = allMask & ~insideMask;
+      if ((forcedIn & outsideMask) === 0n) {
+        if (bitCount(insideMask & ~forcedOut) > bestPath.length) {
+          branchAndBound(forcedIn, forcedOut | outsideMask);
+        }
       }
     }
 
-    const starts = Array.from({ length: count }, (_, index) => index)
-      .sort((a, b) => neighbors[b].length - neighbors[a].length || b - a);
-    for (const start of starts) {
-      currentPath = [start];
-      search(start, bits[start]);
-    }
+    branchAndBound(0n, 0n);
 
     return {
       states: checkedStates,
@@ -254,6 +474,23 @@ let activeWorkerUrl = null;
 let latestBestPath = [];
 let lastRenderedPath = "";
 let inputFragments = [];
+let shouldScrollToResults = false;
+let progressScrollTimer = null;
+
+function clearProgressScrollTimer() {
+  if (progressScrollTimer !== null) {
+    clearTimeout(progressScrollTimer);
+    progressScrollTimer = null;
+  }
+}
+
+function scrollToElement(element) {
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({
+    behavior: prefersReducedMotion ? "auto" : "smooth",
+    block: "start",
+  });
+}
 
 // Показує повідомлення про помилку вводу без перезавантаження сторінки.
 function showError(message) {
@@ -273,7 +510,7 @@ function parseFragments(text) {
   if (!values.length) {
     throw new Error("Додай числа у поле або завантаж текстовий файл.");
   }
-  const invalid = values.find((value) => !/^\d{6}$/.test(value));
+  const invalid = values.find((value) => !/^[0-9]{6}$/.test(value));
   if (invalid) {
     throw new Error("Кожен фрагмент має містити рівно шість цифр. Перевір число: " + invalid);
   }
@@ -387,6 +624,11 @@ function displayBest(path, exact, details) {
     document.getElementById("total-stat").textContent = inputFragments.length;
     renderChain(path);
     results.hidden = false;
+    if (shouldScrollToResults) {
+      shouldScrollToResults = false;
+      clearProgressScrollTimer();
+      requestAnimationFrame(() => scrollToElement(results));
+    }
   }
 
   if (exact) {
@@ -401,6 +643,7 @@ function displayBest(path, exact, details) {
 
 // Завершує або перериває Worker і звільняє URL створеного скрипту.
 function finishWorker() {
+  clearProgressScrollTimer();
   if (activeWorker) {
     activeWorker.terminate();
     activeWorker = null;
@@ -424,9 +667,11 @@ solveButton.addEventListener("click", () => {
     return;
   }
 
-  if (activeWorker) activeWorker.terminate();
+  finishWorker();
   latestBestPath = [];
   lastRenderedPath = "";
+  copyStatus.textContent = "";
+  shouldScrollToResults = true;
   results.hidden = true;
   progressCard.hidden = false;
   progressSpinner.hidden = false;
@@ -434,6 +679,12 @@ solveButton.addEventListener("click", () => {
   progressDetail.textContent = "Готую список сумісних фрагментів.";
   solveButton.disabled = true;
   cancelButton.hidden = false;
+  progressScrollTimer = setTimeout(() => {
+    progressScrollTimer = null;
+    if (shouldScrollToResults && results.hidden && !progressCard.hidden) {
+      scrollToElement(progressCard);
+    }
+  }, 150);
 
   activeWorkerUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
   activeWorker = new Worker(activeWorkerUrl);
@@ -446,12 +697,16 @@ solveButton.addEventListener("click", () => {
         const seconds = Math.max(0, Math.round(data.elapsed / 1000));
         progressDetail.textContent = data.initial
           ? "Початковий ланцюжок: " + bestPath.length + " фрагментів. Тепер перевіряю, чи існує довший."
-          : "Перевірено " + data.states.toLocaleString("uk-UA") + " варіантів · найкращий зараз — " + bestPath.length + " фрагментів · " + seconds + " с";
+          : "Перевірено " + data.states.toLocaleString("uk-UA") + " підзадач · найкращий зараз — " + bestPath.length + " фрагментів · " + seconds + " с";
       }
     } else if (data.type === "done") {
       displayBest(data.bestPath, true);
+      const durationSeconds = data.elapsed / 1000;
+      const formattedDuration = durationSeconds < 1
+        ? durationSeconds.toFixed(2)
+        : durationSeconds.toFixed(1);
       progressTitle.textContent = "Пошук завершено";
-      progressDetail.textContent = "Перевірено " + data.states.toLocaleString("uk-UA") + " варіантів за " + (data.elapsed / 1000).toFixed(1) + " с.";
+      progressDetail.textContent = "Перевірено " + data.states.toLocaleString("uk-UA") + " підзадач за " + formattedDuration + " с.";
       finishWorker();
     } else if (data.type === "error") {
       finishWorker();
@@ -487,6 +742,8 @@ clearButton.addEventListener("click", () => {
   latestBestPath = [];
   lastRenderedPath = "";
   inputFragments = [];
+  shouldScrollToResults = false;
+  copyStatus.textContent = "";
   clearError();
   fragmentsInput.focus();
 });
